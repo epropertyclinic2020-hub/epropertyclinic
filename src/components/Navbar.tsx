@@ -197,7 +197,7 @@ export default function Navbar() {
             {/* ── Brand Logo & Nagpur Locality Picker ── */}
             <div className="flex items-center gap-2.5 sm:gap-4 flex-shrink-0 min-w-0">
               <Link
-                href={isBrokerHome ? "/" : isRentalSubdomain ? "/" : "/findhome"}
+                href="/"
                 aria-label="Property Clinic home"
                 className="flex items-center group flex-shrink-0 py-1.5"
               >
