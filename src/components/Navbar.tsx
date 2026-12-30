@@ -196,7 +196,7 @@ export default function Navbar() {
             {/* ── Brand Logo & Nagpur Locality Picker ── */}
             <div className="flex items-center gap-2.5 sm:gap-4 flex-shrink-0 min-w-0">
               <Link
-                href={isRentalSubdomain ? "/" : "/findhome"}
+                href="/"
                 aria-label="Property Clinic home"
                 className="flex items-center group flex-shrink-0 py-1.5"
               >
@@ -292,6 +292,16 @@ export default function Navbar() {
                   >
                     <Search size={14} className="text-[#51A7B0]" />
                     Explore Rentals
+                  </Link>
+                  <Link
+                    href="/about"
+                    className={`hidden 2xl:flex px-2.5 py-1.5 rounded-2xl text-xs font-bold transition items-center gap-1.5 whitespace-nowrap ${
+                      pathname === "/about"
+                        ? "text-[#2B6E76] bg-[#EAF6F7] border border-[#A8D6DB] shadow-2xs"
+                        : "text-[#343434] hover:text-[#2B6E76] hover:bg-[#EFF7F8]"
+                    }`}
+                  >
+                    About Us
                   </Link>
                   <Link
                     href="/how-it-works"

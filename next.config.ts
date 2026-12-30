@@ -26,33 +26,6 @@ const nextConfig: NextConfig = {
       { protocol: "http", hostname: "**" },
     ],
   },
-  // ── APEX → WWW CANONICAL HOST REDIRECT ──
-  // `https://www.vassgo.com` is the one preferred public host, so requests that
-  // arrive on the bare apex are moved there permanently (308) before anything
-  // else runs. `:path*` carries the path through and Next.js forwards the query
-  // string automatically, so deep links and tracking parameters survive.
-  //
-  // This cannot loop: the rule only fires when the Host header is exactly the
-  // apex, and the destination is the www host, which never matches again.
-  // Preview deployments (*.vercel.app), localhost and LAN hosts are untouched
-  // for the same reason. Vercel already upgrades http → https at the edge, so
-  // the http apex arrives here as https and takes a single further hop.
-  async redirects() {
-    return [
-      {
-        source: "/",
-        has: [{ type: "host", value: "www.epropertyclinic.in" }],
-        destination: "https://epropertyclinic.in/",
-        permanent: true,
-      },
-      {
-        source: "/:path*",
-        has: [{ type: "host", value: "www.epropertyclinic.in" }],
-        destination: "https://epropertyclinic.in/:path*",
-        permanent: true,
-      },
-    ];
-  },
   async headers() {
     return [
       {
