@@ -3,27 +3,19 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ShieldCheck,
-  MapPin,
-  Phone,
-  MessageCircle,
-  ExternalLink,
-  Home,
-  Building2,
-} from "lucide-react";
+import { ArrowUpRight, MessageCircle, Phone } from "lucide-react";
 import { NAGPUR_LOCALITIES } from "@/lib/utils";
 import {
   SITE_NAME,
   SITE_TAGLINE,
   BUSINESS_ADDRESS,
+  BUSINESS_MAPS_URL,
   BUSINESS_PHONE_DISPLAY,
   BUSINESS_PHONE_E164,
   SOCIAL_LINKS,
   RENTAL_PORTAL_URL,
   buildWhatsAppUrl,
 } from "@/lib/site";
-import VassgoLogo from "@/components/VassgoLogo";
 import { subscribeNeedHelpContext } from "@/lib/need-help-context";
 
 export default function Footer() {
@@ -57,194 +49,178 @@ export default function Footer() {
 
   return (
     <footer
-      className={`bg-[#232728] text-[#DCEAEB] border-t-2 border-[#51A7B0] mt-20 ${
-        hasExtraNeedHelpSpace ? "pb-36 md:pb-12" : "pb-20 md:pb-0"
+      className={`mt-24 border-t border-hairline-soft bg-canvas text-ink ${
+        hasExtraNeedHelpSpace ? "pb-32 md:pb-12" : "pb-20 md:pb-12"
       }`}
     >
-      <div className="max-w-content mx-auto px-4 sm:px-6 py-14 grid grid-cols-1 md:grid-cols-5 gap-10">
-        {/* Col 1 & 2: Property Clinic Brand & Nagpur Presence */}
-        <div className="md:col-span-2 space-y-5">
-          <Link href="/" className="inline-flex flex-col group items-start">
-            <VassgoLogo
-              size="footer"
-              variant="full-white"
-              subtitle={SITE_TAGLINE}
-              className="items-start text-left"
-            />
-          </Link>
+      <div className="mx-auto max-w-content px-6 py-16 lg:px-10 lg:py-24">
+        <div className="grid grid-cols-1 gap-12 sm:grid-cols-2 lg:grid-cols-5 lg:gap-8">
+          {/* Col 1 & 2: Editorial Wordmark & Summary */}
+          <div className="space-y-6 sm:col-span-2">
+            <Link href="/" className="inline-block">
+              <span className="block text-[32px] font-[540] leading-none tracking-[-0.03em] text-ink">
+                {SITE_NAME}
+              </span>
+              <span className="type-caption mt-2 block text-ink">
+                {SITE_TAGLINE}
+              </span>
+            </Link>
 
-          <p className="text-xs sm:text-sm text-[#B8CED0] leading-relaxed max-w-sm font-medium">
-            {SITE_NAME} — Nagpur&apos;s trusted real estate partner for{" "}
-            <strong className="text-white">Property &amp; Flat Sell / Schemes</strong> and{" "}
-            <strong className="text-white">Home Rent Services</strong> across prime Nagpur localities.
-          </p>
+            <p className="max-w-sm text-[16px] font-[330] leading-[1.45] tracking-[-0.008em] text-ink">
+              Nagpur&apos;s trusted real estate partner for{" "}
+              <span className="font-[480]">Property &amp; Flat Sell / Schemes</span> and{" "}
+              <span className="font-[480]">Home Rent Services</span> across prime Nagpur
+              localities.
+            </p>
 
-          <div className="space-y-2.5 text-xs text-[#D1E3E5] pt-1">
-            <div className="flex items-center gap-2.5">
-              <Building2 size={15} className="text-[#51A7B0] flex-shrink-0" />
-              <span>Nagpur Property &amp; Flat Sales · New Schemes</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <Home size={15} className="text-[#51A7B0] flex-shrink-0" />
-              <span>Verified Home Rent Service on findhome.epropertyclinic.in</span>
-            </div>
-            <div className="flex items-center gap-2.5">
-              <ShieldCheck size={15} className="text-[#51A7B0] flex-shrink-0" />
-              <span>Direct WhatsApp Consultation · Transparent Deals</span>
-            </div>
-          </div>
-
-          {/* Social Links */}
-          <div className="flex flex-wrap items-center gap-2.5 pt-2">
-            <a
-              href={SOCIAL_LINKS.facebook}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-[#343434] hover:bg-[#51A7B0] text-white text-xs font-bold border border-[#495152] transition inline-flex items-center gap-1.5"
-            >
-              Facebook <ExternalLink size={11} />
-            </a>
-            <a
-              href={SOCIAL_LINKS.youtube}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-[#343434] hover:bg-[#51A7B0] text-white text-xs font-bold border border-[#495152] transition inline-flex items-center gap-1.5"
-            >
-              YouTube <ExternalLink size={11} />
-            </a>
-            <a
-              href={SOCIAL_LINKS.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-lg bg-[#343434] hover:bg-[#51A7B0] text-white text-xs font-bold border border-[#495152] transition inline-flex items-center gap-1.5"
-            >
-              Instagram <ExternalLink size={11} />
-            </a>
-          </div>
-        </div>
-
-        {/* Col 3: Services & Portal Links */}
-        <div>
-          <h2 className="font-black text-xs tracking-wider uppercase mb-4 text-[#51A7B0]">
-            Services &amp; Portals
-          </h2>
-          <ul className="space-y-2.5 text-xs font-bold text-[#B8CED0]">
-            <li>
-              <Link href="/#schemes" className="hover:text-white transition">
-                Property &amp; Flat Sell (Nagpur)
-              </Link>
-            </li>
-            <li>
+            <div className="flex flex-wrap items-center gap-2">
               <a
-                href={RENTAL_PORTAL_URL}
-                className="hover:text-white transition inline-flex items-center gap-1.5"
+                href={SOCIAL_LINKS.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pill-btn-secondary px-4 py-2 text-[14px]"
               >
-                Find Rented Home
-                <span className="text-[10px] bg-[#51A7B0] text-white px-1.5 py-0.5 rounded font-black">
-                  PORTAL
-                </span>
+                Facebook <ArrowUpRight size={14} aria-hidden="true" />
               </a>
-            </li>
-            <li>
-              <Link href="/search" className="hover:text-white transition">
-                Explore Nagpur Rentals
-              </Link>
-            </li>
-            <li>
-              <Link
-                href="/signup?role=landlord"
-                className="hover:text-white transition flex items-center gap-1.5"
+              <a
+                href={SOCIAL_LINKS.youtube}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pill-btn-secondary px-4 py-2 text-[14px]"
               >
-                List Rental Property
-              </Link>
-            </li>
-            <li>
-              <Link href="/login" className="hover:text-white transition">
-                Owner &amp; Tenant Sign In
-              </Link>
-            </li>
-            <li>
-              <Link href="/admin/login" className="hover:text-white transition">
-                Admin Login
-              </Link>
-            </li>
-          </ul>
-        </div>
+                YouTube <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+              <a
+                href={SOCIAL_LINKS.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="pill-btn-secondary px-4 py-2 text-[14px]"
+              >
+                Instagram <ArrowUpRight size={14} aria-hidden="true" />
+              </a>
+            </div>
+          </div>
 
-        {/* Col 4: Prime Nagpur Localities */}
-        <div>
-          <h2 className="font-black text-xs tracking-wider uppercase mb-4 text-[#51A7B0]">
-            Nagpur Localities
-          </h2>
-          <ul className="space-y-2.5 text-xs font-bold text-[#B8CED0]">
-            {NAGPUR_LOCALITIES.slice(0, 7).map((loc) => (
-              <li key={loc}>
-                <Link
-                  href={`/search?locality=${encodeURIComponent(loc)}`}
-                  className="hover:text-white transition"
-                >
-                  Properties in {loc}
+          {/* Col 3: Services & Portals */}
+          <div className="space-y-4">
+            <h2 className="type-caption text-ink">Services &amp; Portals</h2>
+            <ul className="space-y-2.5 text-[16px] font-[330] leading-[1.45] text-ink">
+              <li>
+                <Link href="/#schemes" className="hover:underline underline-offset-4">
+                  Property &amp; Flat Sell
                 </Link>
               </li>
-            ))}
-          </ul>
-        </div>
+              <li>
+                <a
+                  href={RENTAL_PORTAL_URL}
+                  className="inline-flex items-center gap-2 hover:underline underline-offset-4"
+                >
+                  Find Rented Home
+                  <span className="rounded-full bg-block-lime px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.05em] text-ink">
+                    Portal
+                  </span>
+                </a>
+              </li>
+              <li>
+                <Link href="/search" className="hover:underline underline-offset-4">
+                  Explore Rentals
+                </Link>
+              </li>
+              <li>
+                <Link
+                  href="/signup?role=landlord"
+                  className="hover:underline underline-offset-4"
+                >
+                  List Rental Property
+                </Link>
+              </li>
+              <li>
+                <Link href="/login" className="hover:underline underline-offset-4">
+                  Owner &amp; Tenant Sign In
+                </Link>
+              </li>
+              <li>
+                <Link href="/admin/login" className="hover:underline underline-offset-4">
+                  Admin Login
+                </Link>
+              </li>
+            </ul>
+          </div>
 
-        {/* Col 5: Nagpur Office & WhatsApp */}
-        <div>
-          <h2 className="font-black text-xs tracking-wider uppercase mb-4 text-[#51A7B0]">
-            Nagpur Office
-          </h2>
-          <div className="space-y-3.5 text-xs text-[#B8CED0]">
-            <div className="flex items-start gap-2.5">
-              <MapPin size={15} className="text-[#51A7B0] flex-shrink-0 mt-0.5" />
-              <span className="leading-relaxed">{BUSINESS_ADDRESS}</span>
+          {/* Col 4: Nagpur Localities */}
+          <div className="space-y-4">
+            <h2 className="type-caption text-ink">Nagpur Localities</h2>
+            <ul className="space-y-2.5 text-[16px] font-[330] leading-[1.45] text-ink">
+              {NAGPUR_LOCALITIES.slice(0, 7).map((loc) => (
+                <li key={loc}>
+                  <Link
+                    href={`/search?locality=${encodeURIComponent(loc)}`}
+                    className="hover:underline underline-offset-4"
+                  >
+                    {loc}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Col 5: Nagpur Office */}
+          <div className="space-y-4">
+            <h2 className="type-caption text-ink">Nagpur Office</h2>
+            <div className="space-y-3.5 text-[16px] font-[330] leading-[1.45] text-ink">
+              <a
+                href={BUSINESS_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="block hover:underline underline-offset-4"
+              >
+                {BUSINESS_ADDRESS}
+              </a>
+
+              <a
+                href={`tel:${BUSINESS_PHONE_E164}`}
+                className="inline-flex items-center gap-2 font-[480] hover:underline underline-offset-4"
+              >
+                <Phone size={15} aria-hidden="true" />
+                {BUSINESS_PHONE_DISPLAY}
+              </a>
+
+              <div className="pt-1">
+                <a
+                  href={buildWhatsAppUrl(
+                    "Hello Property Clinic Nagpur, I would like to enquire about a property / flat."
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pill-btn-primary px-5 py-2.5 text-[15px]"
+                >
+                  <MessageCircle size={15} aria-hidden="true" />
+                  WhatsApp desk
+                </a>
+              </div>
             </div>
-
-            <a
-              href={`tel:${BUSINESS_PHONE_E164}`}
-              className="flex items-center gap-2.5 text-white hover:text-[#7AC6CE] transition font-bold"
-            >
-              <Phone size={15} className="text-[#51A7B0] flex-shrink-0" />
-              {BUSINESS_PHONE_DISPLAY}
-            </a>
-
-            <a
-              href={buildWhatsAppUrl(
-                "Hello Property Clinic Nagpur, I would like to enquire about a property / flat."
-              )}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#51A7B0] hover:bg-[#3F9099] text-white font-extrabold transition shadow-sm"
-            >
-              <MessageCircle size={15} />
-              Enquire on WhatsApp
-            </a>
           </div>
         </div>
-      </div>
 
-      {/* Bottom Copyright Strip */}
-      <div className="border-t border-[#343434] bg-[#1A1E1F]">
-        <div className="max-w-content mx-auto px-4 sm:px-6 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[#8CA1A3] font-medium">
-          <p>
-            © {new Date().getFullYear()} {SITE_NAME} · Nagpur, Maharashtra.{" "}
-            <span className="italic">{SITE_TAGLINE}</span>
+        {/* Bottom Copyright Strip */}
+        <div className="mt-16 flex flex-col items-start justify-between gap-4 border-t border-hairline-soft pt-8 sm:flex-row sm:items-center">
+          <p className="type-caption text-ink">
+            © {new Date().getFullYear()} {SITE_NAME} · Nagpur, Maharashtra
           </p>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/privacy" className="hover:text-white transition">
+          <div className="flex flex-wrap items-center gap-5 text-[14px] font-[330] text-ink">
+            <Link href="/about" className="hover:underline underline-offset-4">
+              About
+            </Link>
+            <Link href="/privacy" className="hover:underline underline-offset-4">
               Privacy Policy
             </Link>
-            <span>·</span>
-            <Link href="/terms" className="hover:text-white transition">
+            <Link href="/terms" className="hover:underline underline-offset-4">
               Terms of Service
             </Link>
-            <span>·</span>
-            <Link href="/grievance" className="hover:text-white transition">
+            <Link href="/grievance" className="hover:underline underline-offset-4">
               Grievance Officer
             </Link>
-            <span>·</span>
-            <Link href="/how-it-works" className="hover:text-white transition">
+            <Link href="/how-it-works" className="hover:underline underline-offset-4">
               How It Works
             </Link>
           </div>

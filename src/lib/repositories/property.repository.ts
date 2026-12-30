@@ -1,6 +1,7 @@
 import { getDb, schema } from '../db/client';
 import { matchUser } from './utils';
-import { eq, or, sql, desc, asc, and } from 'drizzle-orm';
+import { eq, or, sql, desc, asc, and, inArray } from 'drizzle-orm';
+import type { PropertyAudience } from '@/lib/property-privacy';
 import {
   Property,
   SearchFilters,
@@ -143,24 +144,28 @@ export class PropertyRepository {
     const propId = propRow.id;
 
     // Load 1-to-1 components
-    const address = (await db.select().from(schema.propertyAddresses).where(eq(schema.propertyAddresses.propertyId, propId)).limit(1))[0];
-    const details = (await db.select().from(schema.propertyDetails).where(eq(schema.propertyDetails.propertyId, propId)).limit(1))[0];
-    const terms = (await db.select().from(schema.propertyTerms).where(eq(schema.propertyTerms.propertyId, propId)).limit(1))[0];
-
+    const [listing] = await db.select({
+      address: schema.propertyAddresses,
+      details: schema.propertyDetails,
+      terms: schema.propertyTerms,
+      city: schema.cities.name,
+      locality: schema.localities.name,
+      landlord: {
+        id: schema.users.id, legacyId: schema.users.legacyId, name: schema.users.name,
+        phone: schema.users.phone, email: schema.users.email, isLifetimeFree: schema.users.isLifetimeFree,
+      },
+    }).from(schema.properties)
+      .leftJoin(schema.propertyAddresses, eq(schema.propertyAddresses.propertyId, schema.properties.id))
+      .leftJoin(schema.propertyDetails, eq(schema.propertyDetails.propertyId, schema.properties.id))
+      .leftJoin(schema.propertyTerms, eq(schema.propertyTerms.propertyId, schema.properties.id))
+      .leftJoin(schema.cities, eq(schema.cities.id, schema.propertyAddresses.cityId))
+      .leftJoin(schema.localities, eq(schema.localities.id, schema.propertyAddresses.localityId))
+      .leftJoin(schema.users, eq(schema.users.id, schema.properties.landlordId))
+      .where(eq(schema.properties.id, propId)).limit(1);
+    const { address, details, terms, landlord } = listing ?? {};
     const nagpurPincode = isValidNagpurPincode(address?.pincode);
-    const [city] = address ? await db.select({ name: schema.cities.name })
-      .from(schema.cities).where(eq(schema.cities.id, address.cityId)).limit(1) : [];
-    const cityName = nagpurPincode ? 'Nagpur' : city?.name || 'Jaipur';
-
-    // Load locality name
-    let localityName = 'Vaishali Nagar';
-    if (address?.localityId) {
-      const loc = (await db.select().from(schema.localities).where(eq(schema.localities.id, address.localityId)).limit(1))[0];
-      if (loc) localityName = loc.name;
-    }
-
-    // Load landlord
-    const landlord = (await db.select().from(schema.users).where(eq(schema.users.id, propRow.landlordId)).limit(1))[0];
+    const cityName = nagpurPincode ? 'Nagpur' : listing?.city || 'Jaipur';
+    const localityName = listing?.locality ?? 'Vaishali Nagar';
 
     // Load media ordered by sort_order
     const mediaRows = await db
@@ -797,14 +802,26 @@ export class PropertyRepository {
     return await this.getPropertyById(propRow.id);
   }
 
-  public async incrementViews(id: string): Promise<void> {
+  public async incrementViews(id: string, audience?: PropertyAudience): Promise<boolean> {
     const db = await getDb();
-    await db
+    const publicListing = eq(schema.properties.status, 'approved');
+    const visibility = !audience || audience.isAdmin ? undefined : or(
+      publicListing,
+      audience.userId ? inArray(
+        schema.properties.landlordId,
+        db.select({ id: schema.users.id }).from(schema.users).where(
+          sql`coalesce(nullif(${schema.users.legacyId}, ''), ${schema.users.id}::text) = ${audience.userId}`,
+        ),
+      ) : undefined,
+    );
+    const rows = await db
       .update(schema.properties)
       .set({
         viewsCount: sql`${schema.properties.viewsCount} + 1`,
       })
-      .where(matchProperty(id));
+      .where(and(matchProperty(id), visibility))
+      .returning({ id: schema.properties.id });
+    return rows.length > 0;
   }
 
   public async deleteProperty(id: string): Promise<boolean> {

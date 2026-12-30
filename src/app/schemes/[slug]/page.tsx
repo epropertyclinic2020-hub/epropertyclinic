@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import RelatedPropertyVideos from "@/components/RelatedPropertyVideos";
@@ -22,6 +22,7 @@ import {
   SITE_NAME,
   SITE_URL,
   BUSINESS_ADDRESS,
+  BUSINESS_MAPS_URL,
   BUSINESS_PHONE_DISPLAY,
   BUSINESS_PHONE_E164,
   absoluteUrl,
@@ -29,6 +30,7 @@ import {
 } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
+const readSaleScheme = cache(getSaleSchemeBySlugOrId);
 
 export async function generateMetadata({
   params,
@@ -36,7 +38,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const scheme = await getSaleSchemeBySlugOrId(slug);
+  const scheme = await readSaleScheme(slug);
 
   if (!scheme) {
     return {
@@ -50,7 +52,7 @@ export async function generateMetadata({
     `${scheme.title} in ${scheme.locality} — ${scheme.priceLabel} | Property Clinic`;
   const description =
     scheme.seoDescription ||
-    `${scheme.title} (${scheme.config}) in ${scheme.locality}. ${scheme.status}. Starting at ${scheme.priceLabel}. Contact Property Clinic Nagpur (+91 93255 86151) on WhatsApp.`;
+    `${scheme.title} (${scheme.config}) in ${scheme.locality}. ${scheme.status}. Starting at ${scheme.priceLabel}. Contact Property Clinic Nagpur (${BUSINESS_PHONE_DISPLAY}) on WhatsApp.`;
   const canonicalUrl = absoluteUrl(`/schemes/${scheme.slug}`);
   const primaryImage = scheme.images[0] || scheme.image;
 
@@ -111,7 +113,7 @@ export default async function SaleSchemeLandingPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const scheme = await getSaleSchemeBySlugOrId(slug);
+  const scheme = await readSaleScheme(slug);
   if (!scheme) {
     notFound();
   }
@@ -132,7 +134,7 @@ export default async function SaleSchemeLandingPage({
           },
           {
             q: `How do I enquire or book a site visit for ${scheme.title}?`,
-            a: `You can message Property Clinic Nagpur directly on WhatsApp (+91 93255 86151) or visit our office at ${BUSINESS_ADDRESS}.`,
+            a: `You can message Property Clinic Nagpur directly on WhatsApp (${BUSINESS_PHONE_DISPLAY}) or visit our office at ${BUSINESS_ADDRESS}.`,
           },
         ];
 
@@ -270,6 +272,7 @@ export default async function SaleSchemeLandingPage({
               <img
                 src={scheme.images[0] || scheme.image}
                 alt={`${scheme.title} in ${scheme.locality}`}
+                fetchPriority="high"
                 className="w-full h-72 sm:h-[420px] object-cover"
               />
             </div>
@@ -284,6 +287,7 @@ export default async function SaleSchemeLandingPage({
                     <img
                       src={imgUrl}
                       alt={`${scheme.title} view ${idx + 2}`}
+                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -304,6 +308,7 @@ export default async function SaleSchemeLandingPage({
                   <iframe
                     src={ytEmbed}
                     title={`${scheme.title} Video`}
+                    loading="lazy"
                     className="w-full h-full"
                     allowFullScreen
                   />
@@ -312,7 +317,7 @@ export default async function SaleSchemeLandingPage({
                 <video
                   src={scheme.videoUrl}
                   controls
-                  preload="metadata"
+                  preload="none"
                   className="w-full rounded-2xl border border-[#CCE2E5] max-h-96 bg-black"
                 />
               )}
@@ -448,7 +453,7 @@ export default async function SaleSchemeLandingPage({
 
             <div className="pt-3 border-t border-[#E2EFF1] text-xs text-[#485051] space-y-1.5">
               <p className="font-black text-[#262A2B]">{SITE_NAME} Nagpur</p>
-              <p className="leading-relaxed">{BUSINESS_ADDRESS}</p>
+              <a href={BUSINESS_MAPS_URL} target="_blank" rel="noopener noreferrer" className="leading-relaxed hover:underline">{BUSINESS_ADDRESS}</a>
             </div>
           </div>
         </aside>

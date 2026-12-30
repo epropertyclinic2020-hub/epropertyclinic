@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -12,6 +12,11 @@ import {
   SITE_URL,
   RENTAL_PORTAL_URL,
   BUSINESS_ADDRESS,
+  BUSINESS_AREA,
+  BUSINESS_MAPS_URL,
+  BUSINESS_PHONE_DISPLAY,
+  BUSINESS_POSTAL_CODE,
+  BUSINESS_STREET_ADDRESS,
   BUSINESS_PHONE_E164,
   SOCIAL_LINKS,
   absoluteUrl,
@@ -23,19 +28,20 @@ import {
 // byte rather than differing from them by a slash.
 const HOME_URL = absoluteUrl("/");
 
-// Plus Jakarta Sans is the only web font the site actually rendered in
-// production: the other families named in globals.css were pulled in with a
-// remote `@import`, which the production CSS pipeline drops, so they never
-// reached a browser. Loading this one through next/font self-hosts it from our
-// own origin at build time. That removes the render-blocking round trip to
-// fonts.googleapis.com (which then had to resolve fonts.gstatic.com before a
-// single glyph could paint) from the critical path, and lets Next.js emit a
-// size-adjusted local fallback so the swap does not shift layout.
-const jakarta = Plus_Jakarta_Sans({
+// Inter (variable weight) approximates the fine weight axis (320-700) used by
+// the design system, paired with JetBrains Mono for uppercase eyebrows and
+// captions. Both are self-hosted via next/font at build time.
+const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
   display: "swap",
-  variable: "--font-jakarta",
+  variable: "--font-inter",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-jetbrains-mono",
 });
 
 export const metadata: Metadata = {
@@ -45,7 +51,7 @@ export const metadata: Metadata = {
     template: "%s | Property Clinic Nagpur",
   },
   description:
-    "Property Clinic Nagpur — trusted real estate advisor for property & flat sell, residential schemes, and verified home rent services in Nagpur. Visit us at South Ambazari Road, Nagpur 440022 or enquire on WhatsApp +91 93255 86151.",
+    `Property Clinic Nagpur — trusted real estate advisor for property & flat sell, residential schemes, and verified home rent services in Nagpur. Visit us at ${BUSINESS_ADDRESS} or enquire on WhatsApp ${BUSINESS_PHONE_DISPLAY}.`,
   applicationName: SITE_NAME,
   authors: [{ name: "Property Clinic Nagpur", url: HOME_URL }],
   creator: "Property Clinic",
@@ -94,7 +100,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Property Clinic — Property & Flat Sell, Schemes & Home Rent in Nagpur",
     description:
-      "Healthy property for healthy future... Property & flat sales, residential schemes, and verified rental homes in Nagpur. South Ambazari Road, Nagpur.",
+      `Healthy property for healthy future... Property & flat sales, residential schemes, and verified rental homes in Nagpur. ${BUSINESS_AREA}, Nagpur.`,
     url: HOME_URL,
     siteName: SITE_NAME,
     images: [
@@ -146,17 +152,13 @@ const jsonLdOrganization = {
         "Property Clinic Nagpur — Real estate brokerage for property & flat sell, residential schemes, and verified home rent service in Nagpur, Maharashtra.",
       address: {
         "@type": "PostalAddress",
-        streetAddress: "Block No. 56, First Floor, South Ambazari Road",
+        streetAddress: BUSINESS_STREET_ADDRESS,
         addressLocality: "Nagpur",
         addressRegion: "Maharashtra",
-        postalCode: "440022",
+        postalCode: BUSINESS_POSTAL_CODE,
         addressCountry: "IN",
       },
-      geo: {
-        "@type": "GeoCoordinates",
-        latitude: 21.1249,
-        longitude: 79.0558,
-      },
+      hasMap: BUSINESS_MAPS_URL,
       areaServed: {
         "@type": "City",
         name: "Nagpur",
@@ -198,7 +200,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${jakarta.className}`}>
+    <html
+      lang="en"
+      data-scroll-behavior="smooth"
+      className={`${inter.variable} ${jetbrainsMono.variable} ${inter.className}`}
+    >
       <head>
         {/* Google Structured Data JSON-LD */}
         <script
@@ -206,7 +212,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrganization) }}
         />
       </head>
-      <body className={jakarta.className}>
+      <body className="bg-canvas text-ink font-sans antialiased">
         <ServiceWorkerRegistration />
         <AuthProvider>
           <div className="flex flex-col min-h-screen">

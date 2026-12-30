@@ -15,7 +15,12 @@ export interface RequestAudienceResult extends PropertyAudience {
  * identity. Every verification-document route and every listing read funnels
  * through this so the rule is stated once.
  */
-export function requestAudience(req: NextRequest): RequestAudienceResult {
+type AudienceRequest = {
+  headers: Pick<NextRequest["headers"], "get">;
+  cookies: Pick<NextRequest["cookies"], "get">;
+};
+
+export function requestAudience(req: AudienceRequest): RequestAudienceResult {
   const adminToken =
     req.headers.get("x-admin-token") || req.cookies.get("pc_admin_token")?.value;
   const userToken =

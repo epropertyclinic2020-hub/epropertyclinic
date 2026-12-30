@@ -1,5 +1,7 @@
 import { headers } from "next/headers";
+import { Suspense } from "react";
 import BrokerHomePage from "@/components/BrokerHomePage";
+import RecommendedPropertyVideos from "@/components/RecommendedPropertyVideos";
 import RentalPortalHome from "@/components/RentalPortalHome";
 import { isRentalSubdomainHost } from "@/lib/site";
 
@@ -13,5 +15,11 @@ export default async function HomePage() {
     return <RentalPortalHome />;
   }
 
-  return <BrokerHomePage />;
+  return (
+    <BrokerHomePage recommendedVideos={
+      <Suspense fallback={null}>
+        <RecommendedPropertyVideos />
+      </Suspense>
+    } />
+  );
 }

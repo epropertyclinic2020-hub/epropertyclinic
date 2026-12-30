@@ -1,8 +1,11 @@
 import crypto from "node:crypto";
 import { getDb } from "@/lib/db/client";
 import { sql } from "drizzle-orm";
+import { BUSINESS_PHONE_DISPLAY } from "@/lib/site";
 
 const DEFAULT_SCHEME_IMAGE = "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=900&q=80&auto=format&fit=crop";
+
+const SITE_VISIT_ANSWER = `Click Enquire on WhatsApp or call Property Clinic Nagpur at ${BUSINESS_PHONE_DISPLAY} for an instant site visit.`;
 
 export interface SaleSchemeFaq {
   q: string;
@@ -71,7 +74,7 @@ export const DEFAULT_NAGPUR_SCHEMES: SaleSchemeRecord[] = [
       },
       {
         q: "How can I schedule a site visit on South Ambazari Road?",
-        a: "Click Enquire on WhatsApp or call Property Clinic Nagpur at +91 93255 86151 for an instant site visit.",
+        a: SITE_VISIT_ANSWER,
       },
     ],
   },
@@ -184,8 +187,23 @@ export const DEFAULT_NAGPUR_SCHEMES: SaleSchemeRecord[] = [
   },
 ];
 
+const saleSchemeInitializations = new WeakMap<object, Promise<void>>();
+
 async function ensureSaleSchemesTable() {
   const db = await getDb();
+  let initialization = saleSchemeInitializations.get(db);
+  if (!initialization) {
+    initialization = initializeSaleSchemesTable(db).catch((error) => {
+      saleSchemeInitializations.delete(db);
+      throw error;
+    });
+    saleSchemeInitializations.set(db, initialization);
+  }
+  await initialization;
+  return db;
+}
+
+async function initializeSaleSchemesTable(db: Awaited<ReturnType<typeof getDb>>) {
   await db.execute(sql`CREATE SCHEMA IF NOT EXISTS app`);
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS app.sale_schemes (
@@ -276,7 +294,6 @@ async function ensureSaleSchemesTable() {
       `);
     }
   }
-  return db;
 }
 
 function safeJsonArray<T>(raw: unknown): T[] {
@@ -295,6 +312,14 @@ function mapRow(row: any): SaleSchemeRecord {
   const primaryImage = row.image_url || images[0] || "";
   const mergedImages = images.length > 0 ? images : primaryImage ? [primaryImage] : [];
   const aeoFaqs = safeJsonArray<SaleSchemeFaq>(row.aeo_faqs);
+  // Older seeded databases may still contain the original company contact in this FAQ.
+  if (row.id === "pc-nag-01") {
+    for (const faq of aeoFaqs) {
+      if (faq?.a === "Click Enquire on WhatsApp or call Property Clinic Nagpur at +91 93255 86151 for an instant site visit.") {
+        faq.a = SITE_VISIT_ANSWER;
+      }
+    }
+  }
 
   return {
     id: row.id,
@@ -530,6 +555,9 @@ export async function updateSaleScheme(id: string, input: Record<string, unknown
       geo_highlights = ${geoHighlights}
     WHERE id = ${existing.id}
   `);
+  if (DEFAULT_NAGPUR_SCHEMES.some((scheme) => scheme.id === existing.id)) {
+    saleSchemeInitializations.delete(db);
+  }
 
   return {
     ...existing,
@@ -557,4 +585,5 @@ export async function updateSaleScheme(id: string, input: Record<string, unknown
 export async function deleteSaleScheme(id: string): Promise<void> {
   const db = await ensureSaleSchemesTable();
   await db.execute(sql`DELETE FROM app.sale_schemes WHERE id = ${id}`);
+  saleSchemeInitializations.delete(db);
 }

@@ -21,15 +21,15 @@ import {
   Bell,
   Check,
   Sliders,
-  MessageCircle,
   Building2,
   KeyRound,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { NAGPUR_LOCALITIES, formatTimeAgo, formatPhoneNumber } from "@/lib/utils";
-import { RENTAL_PORTAL_URL, SITE_URL, buildWhatsAppUrl } from "@/lib/site";
+import { RENTAL_PORTAL_URL, SITE_URL } from "@/lib/site";
 import { AppNotification } from "@/types";
 import VassgoLogo from "@/components/VassgoLogo";
+import BrokerNavbar from "@/components/BrokerNavbar";
 import { subscribeNeedHelpContext } from "@/lib/need-help-context";
 
 export default function Navbar() {
@@ -178,10 +178,9 @@ export default function Navbar() {
     return null;
   }
 
-  const isBrokerHome = !isRentalSubdomain && pathname === "/";
-  const whatsappEnquiryHref = buildWhatsAppUrl(
-    "Hello Property Clinic Nagpur, I am interested in Property / Flat Sell or Schemes in Nagpur."
-  );
+  if (!isRentalSubdomain && (pathname === "/" || pathname === "/about")) {
+    return <BrokerNavbar pathname={pathname} rentalPortalHref={rentalPortalHref} favoritesCount={favorites.length} />;
+  }
 
   return (
     <>
@@ -197,7 +196,7 @@ export default function Navbar() {
             {/* ── Brand Logo & Nagpur Locality Picker ── */}
             <div className="flex items-center gap-2.5 sm:gap-4 flex-shrink-0 min-w-0">
               <Link
-                href={isBrokerHome ? "/" : isRentalSubdomain ? "/" : "/findhome"}
+                href={isRentalSubdomain ? "/" : "/findhome"}
                 aria-label="Property Clinic home"
                 className="flex items-center group flex-shrink-0 py-1.5"
               >
@@ -205,7 +204,6 @@ export default function Navbar() {
               </Link>
 
               {/* Nagpur Locality Quick-Selector (shown in Rental Portal) */}
-              {!isBrokerHome && (
                 <div className="relative hidden lg:block flex-shrink-0" ref={localityRef}>
                   <button
                     type="button"
@@ -274,33 +272,8 @@ export default function Navbar() {
                     </div>
                   )}
                 </div>
-              )}
 
               {/* Desktop Navigation Links */}
-              {isBrokerHome ? (
-                <nav className="hidden lg:flex items-center gap-1 ml-2 flex-shrink-0">
-                  <Link
-                    href="/#schemes"
-                    className="px-3 py-1.5 rounded-2xl text-xs font-bold text-[#343434] hover:text-[#2B6E76] hover:bg-[#EFF7F8] transition flex items-center gap-1.5"
-                  >
-                    <Building2 size={14} className="text-[#51A7B0]" />
-                    Property &amp; Flat Schemes
-                  </Link>
-                  <Link
-                    href="/#localities"
-                    className="px-3 py-1.5 rounded-2xl text-xs font-bold text-[#343434] hover:text-[#2B6E76] hover:bg-[#EFF7F8] transition flex items-center gap-1.5"
-                  >
-                    <MapPin size={14} className="text-[#51A7B0]" />
-                    Nagpur Localities
-                  </Link>
-                  <Link
-                    href="/#contact"
-                    className="px-3 py-1.5 rounded-2xl text-xs font-bold text-[#343434] hover:text-[#2B6E76] hover:bg-[#EFF7F8] transition"
-                  >
-                    Nagpur Office
-                  </Link>
-                </nav>
-              ) : (
                 <nav className="hidden xl:flex items-center gap-1 ml-1 flex-shrink-0">
                   <a
                     href={mainBrokerHref}
@@ -332,53 +305,9 @@ export default function Navbar() {
                     How It Works
                   </Link>
                 </nav>
-              )}
             </div>
 
             {/* ── DESKTOP RIGHT ACTIONS ── */}
-            {isBrokerHome ? (
-              <div className="hidden md:flex items-center gap-2.5 flex-shrink-0">
-                <Link
-                  href="/app/tenant/shortlist"
-                  className="relative p-2.5 rounded-2xl text-[#343434] hover:text-[#2B6E76] hover:bg-[#EFF7F8] border border-[#CCE2E5] bg-white transition shadow-2xs group"
-                  title="Saved Favorites"
-                  aria-label="Saved Favorites"
-                >
-                  <Heart
-                    size={18}
-                    className={`group-hover:scale-110 transition-transform ${
-                      favorites.length > 0
-                        ? "text-[#51A7B0] fill-[#51A7B0]"
-                        : "text-[#616D6E]"
-                    }`}
-                  />
-                  {favorites.length > 0 && (
-                    <span className="absolute -top-1 -right-1 w-4.5 h-4.5 rounded-full bg-[#51A7B0] text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow-sm">
-                      {favorites.length}
-                    </span>
-                  )}
-                </Link>
-                <a
-                  href={rentalPortalHref}
-                  className="btn-terracotta text-xs py-2 px-4 rounded-2xl flex items-center gap-2 font-black shadow-md"
-                >
-                  <Home size={15} />
-                  <span>Find Rented Home</span>
-                  <span className="text-[10px] bg-white text-[#2B6E76] px-1.5 py-0.5 rounded-md font-black uppercase">
-                    Nagpur
-                  </span>
-                </a>
-                <a
-                  href={whatsappEnquiryHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-royal-green text-xs py-2 px-4 rounded-2xl flex items-center gap-1.5 font-extrabold"
-                >
-                  <MessageCircle size={15} className="text-[#7AC6CE]" />
-                  <span>WhatsApp Enquiry</span>
-                </a>
-              </div>
-            ) : (
               <div className="hidden md:flex items-center gap-2 lg:gap-2.5 flex-shrink-0">
                 {/* In-App Notifications Bell */}
                 {user && (
@@ -672,20 +601,10 @@ export default function Navbar() {
                   </div>
                 )}
               </div>
-            )}
 
             {/* ── MOBILE RIGHT ACTIONS ── */}
             <div className="flex items-center gap-1.5 md:hidden">
-              {isBrokerHome ? (
-                <a
-                  href={rentalPortalHref}
-                  className="px-2.5 py-1.5 rounded-xl bg-[#51A7B0] text-white text-[11px] font-black flex items-center gap-1 shadow-xs"
-                >
-                  <Home size={13} />
-                  <span>Find Rented Home</span>
-                </a>
-              ) : (
-                user && (
+              {user && (
                   <button
                     type="button"
                     onClick={() => setMobileNotifModalOpen(true)}
@@ -700,7 +619,6 @@ export default function Navbar() {
                       </span>
                     )}
                   </button>
-                )
               )}
 
               <button
@@ -717,55 +635,6 @@ export default function Navbar() {
           {/* ── MOBILE SLIDE-IN NAVIGATION DRAWER ── */}
           {mobileMenuOpen && (
             <div className="md:hidden bg-white border-b-2 border-[#CCE2E5] px-4 py-5 space-y-4 animate-in slide-in-from-top-2 shadow-2xl max-h-[85vh] overflow-y-auto">
-              {isBrokerHome ? (
-                <div className="space-y-2">
-                  <Link
-                    href="/#schemes"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl font-bold text-sm text-[#262A2B] hover:bg-[#EFF7F8]"
-                  >
-                    <Building2 size={17} className="text-[#51A7B0]" />
-                    Property &amp; Flat Schemes (Nagpur)
-                  </Link>
-                  <Link
-                    href="/#localities"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl font-bold text-sm text-[#262A2B] hover:bg-[#EFF7F8]"
-                  >
-                    <MapPin size={17} className="text-[#51A7B0]" />
-                    Nagpur Localities
-                  </Link>
-                  <Link
-                    href="/#contact"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-2xl font-bold text-sm text-[#262A2B] hover:bg-[#EFF7F8]"
-                  >
-                    <ShieldCheck size={17} className="text-[#51A7B0]" />
-                    Nagpur Office &amp; Contact
-                  </Link>
-                  <a
-                    href={rentalPortalHref}
-                    className="flex items-center justify-between px-4 py-3 rounded-2xl font-black text-sm bg-[#51A7B0] text-white shadow-md"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Home size={18} />
-                      Find Rented Home
-                    </span>
-                    <span className="text-[10px] bg-white text-[#2B6E76] px-2 py-0.5 rounded font-black uppercase">
-                      Portal
-                    </span>
-                  </a>
-                  <a
-                    href={whatsappEnquiryHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl font-black text-sm bg-[#343434] text-white"
-                  >
-                    <MessageCircle size={17} className="text-[#7AC6CE]" />
-                    WhatsApp Enquiry (+91 93255 86151)
-                  </a>
-                </div>
-              ) : (
                 <>
                   {user ? (
                     <div className="p-3.5 bg-[#F5FAFB] rounded-2xl border border-[#CCE2E5] space-y-3">
@@ -967,7 +836,6 @@ export default function Navbar() {
                     </div>
                   )}
                 </>
-              )}
             </div>
           )}
         </header>

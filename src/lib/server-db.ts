@@ -453,7 +453,11 @@ class AppDatabase {
   }
 
   public async incrementViews(id: string): Promise<void> {
-    return propertyRepository.incrementViews(id);
+    await propertyRepository.incrementViews(id);
+  }
+
+  public async recordPropertyView(id: string, audience: Parameters<typeof propertyRepository.incrementViews>[1]) {
+    return propertyRepository.incrementViews(id, audience);
   }
 
   public async deleteProperty(id: string): Promise<boolean> {

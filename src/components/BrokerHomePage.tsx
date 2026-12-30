@@ -1,39 +1,68 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import {
-  Building2,
   MapPin,
   Phone,
   MessageCircle,
   Home,
   ArrowRight,
-  CheckCircle2,
+  ArrowUpRight,
+  Check,
   ShieldCheck,
-  Sparkles,
   Landmark,
   Compass,
-  ExternalLink,
+  Sparkles,
   Search,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
-import VassgoLogo from "@/components/VassgoLogo";
+import PropertyCard from "@/components/PropertyCard";
+import type { Property } from "@/types";
 import {
   SITE_NAME,
-  SITE_TAGLINE,
+  SITE_CITY,
   BUSINESS_ADDRESS,
+  BUSINESS_AREA,
+  BUSINESS_MAPS_URL,
+  BUSINESS_POSTAL_CODE,
   BUSINESS_PHONE_DISPLAY,
   BUSINESS_PHONE_E164,
   RENTAL_PORTAL_URL,
+  INSTAGRAM_HANDLE,
   SOCIAL_LINKS,
   buildWhatsAppUrl,
 } from "@/lib/site";
 import { NAGPUR_LOCALITIES } from "@/lib/utils";
 import { useDemoPropertyPhotos } from "@/lib/useDemoPropertyPhotos";
 
-type SchemeCategory = "All" | "Flats & Apartments" | "Plots & Layouts" | "Commercial" | "Independent House";
+type SchemeCategory =
+  | "All"
+  | "Flats & Apartments"
+  | "Plots & Layouts"
+  | "Commercial"
+  | "Independent House";
+type InventoryCategory = SchemeCategory | "Rental";
+const INVENTORY_CATEGORIES: InventoryCategory[] = [
+  "All",
+  "Flats & Apartments",
+  "Plots & Layouts",
+  "Commercial",
+  "Independent House",
+  "Rental",
+];
+
+function RentalPortalArrow() {
+  const { pending } = useLinkStatus();
+  return (
+    <ArrowRight
+      size={16}
+      aria-hidden="true"
+      className={pending ? "motion-safe:animate-pulse opacity-50" : undefined}
+    />
+  );
+}
 
 interface NagpurScheme {
   id: string;
@@ -125,59 +154,98 @@ const NAGPUR_SCHEMES: NagpurScheme[] = [
   },
 ];
 
-function SchemeCardPhotos({ scheme, href }: { scheme: NagpurScheme; href: string }) {
+const MARQUEE_ITEMS = [
+  "RERA APPROVED SCHEMES",
+  "NMRDA & RL SANCTIONED PLOTS",
+  "SOUTH AMBAZARI ROAD",
+  "DHARAMPETH & RAMDASPETH",
+  "WARDHA ROAD & MIHAN",
+  "BESA & BELTARODI",
+  "VERIFIED HOME RENTALS",
+  "DIRECT WHATSAPP DESK",
+];
+
+function SchemeCardPhotos({
+  scheme,
+  href,
+}: {
+  scheme: NagpurScheme;
+  href: string;
+}) {
   const demoPhotos = useDemoPropertyPhotos(scheme.category, scheme.id);
-  const photos = demoPhotos ?? Array.from(new Set([scheme.image, ...(scheme.images ?? [])].filter(Boolean)));
+  const photos =
+    demoPhotos ??
+    Array.from(new Set([scheme.image, ...(scheme.images ?? [])].filter(Boolean)));
   const [photoIndex, setPhotoIndex] = useState(0);
   const activeIndex = Math.min(photoIndex, photos.length - 1);
   const hasMultiplePhotos = photos.length > 1;
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
   function movePhoto(direction: number) {
-    setPhotoIndex((index) => (Math.min(index, photos.length - 1) + direction + photos.length) % photos.length);
+    setPhotoIndex(
+      (index) =>
+        (Math.min(index, photos.length - 1) + direction + photos.length) %
+        photos.length
+    );
   }
 
   return (
     <div
-      className={`relative h-52 overflow-hidden bg-[#EAF6F7]${hasMultiplePhotos ? " touch-pan-y" : ""}`}
-      onTouchStart={hasMultiplePhotos ? (event) => {
-        const touch = event.touches[0];
-        touchStart.current = event.touches.length === 1 ? { x: touch.clientX, y: touch.clientY } : null;
-      } : undefined}
-      onTouchEnd={hasMultiplePhotos ? (event) => {
-        const start = touchStart.current;
-        touchStart.current = null;
-        if (!start) return;
+      className={`relative h-56 overflow-hidden rounded-t-[8px] bg-surface-soft${
+        hasMultiplePhotos ? " touch-pan-y" : ""
+      }`}
+      onTouchStart={
+        hasMultiplePhotos
+          ? (event) => {
+              const touch = event.touches[0];
+              touchStart.current =
+                event.touches.length === 1
+                  ? { x: touch.clientX, y: touch.clientY }
+                  : null;
+            }
+          : undefined
+      }
+      onTouchEnd={
+        hasMultiplePhotos
+          ? (event) => {
+              const start = touchStart.current;
+              touchStart.current = null;
+              if (!start) return;
 
-        const touch = event.changedTouches[0];
-        const dx = start.x - touch.clientX;
-        const dy = start.y - touch.clientY;
-        if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
-          event.preventDefault();
-          movePhoto(dx > 0 ? 1 : -1);
-        }
-      } : undefined}
-      onTouchCancel={() => { touchStart.current = null; }}
+              const touch = event.changedTouches[0];
+              const dx = start.x - touch.clientX;
+              const dy = start.y - touch.clientY;
+              if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy)) {
+                event.preventDefault();
+                movePhoto(dx > 0 ? 1 : -1);
+              }
+            }
+          : undefined
+      }
+      onTouchCancel={() => {
+        touchStart.current = null;
+      }}
     >
       <Link href={href} className="group relative block h-full">
         <img
           src={photos[activeIndex] ?? scheme.image}
           alt={`${scheme.title} in ${scheme.locality}`}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           loading="lazy"
+          decoding="async"
         />
-        <div className="absolute top-3 left-3 flex items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-full bg-[#343434]/90 text-white text-[10px] font-black uppercase tracking-wider">
+        <div className="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-primary px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-on-primary">
             {scheme.category}
           </span>
-          <span className="px-2.5 py-1 rounded-full bg-[#51A7B0] text-white text-[10px] font-black uppercase tracking-wider">
+          <span className="rounded-full bg-canvas px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-ink">
             {scheme.status}
           </span>
         </div>
       </Link>
 
       {demoPhotos && (
-        <span className="pointer-events-none absolute bottom-2 right-2 rounded-full bg-black/60 px-2 py-1 text-[10px] font-bold text-white">
+        <span className="pointer-events-none absolute right-2.5 bottom-2.5 rounded-full bg-primary/80 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.05em] text-on-primary">
           Demo photos
         </span>
       )}
@@ -188,20 +256,20 @@ function SchemeCardPhotos({ scheme, href }: { scheme: NagpurScheme; href: string
             type="button"
             aria-label="Previous photo"
             onClick={() => movePhoto(-1)}
-            className="absolute left-2 top-1/2 -translate-y-1/2 grid size-9 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70"
+            className="absolute left-2.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-primary/70 text-on-primary transition-opacity hover:bg-primary"
           >
-            <ChevronLeft size={17} />
+            <ChevronLeft size={16} />
           </button>
           <button
             type="button"
             aria-label="Next photo"
             onClick={() => movePhoto(1)}
-            className="absolute right-2 top-1/2 -translate-y-1/2 grid size-9 place-items-center rounded-full bg-black/50 text-white hover:bg-black/70"
+            className="absolute right-2.5 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-full bg-primary/70 text-on-primary transition-opacity hover:bg-primary"
           >
-            <ChevronRight size={17} />
+            <ChevronRight size={16} />
           </button>
-          <div className="absolute inset-x-2 bottom-2 flex justify-center pointer-events-none">
-            <div className="pointer-events-auto flex flex-wrap justify-center rounded-2xl bg-black/50 px-1">
+          <div className="pointer-events-none absolute inset-x-2 bottom-2.5 flex justify-center">
+            <div className="pointer-events-auto flex flex-wrap justify-center rounded-full bg-primary/60 px-1.5 py-0.5">
               {photos.map((photo, index) => (
                 <button
                   key={photo}
@@ -209,9 +277,15 @@ function SchemeCardPhotos({ scheme, href }: { scheme: NagpurScheme; href: string
                   aria-label={`Show photo ${index + 1} of ${photos.length}`}
                   aria-current={index === activeIndex ? "true" : undefined}
                   onClick={() => setPhotoIndex(index)}
-                  className="grid size-6 place-items-center"
+                  className="grid size-5 place-items-center"
                 >
-                  <span className={`h-1.5 rounded-full ${index === activeIndex ? "w-3 bg-white" : "w-1.5 bg-white/60"}`} />
+                  <span
+                    className={`h-1.5 rounded-full transition-all ${
+                      index === activeIndex
+                        ? "w-3 bg-canvas"
+                        : "w-1.5 bg-canvas/55"
+                    }`}
+                  />
                 </button>
               ))}
             </div>
@@ -222,9 +296,16 @@ function SchemeCardPhotos({ scheme, href }: { scheme: NagpurScheme; href: string
   );
 }
 
-export default function BrokerHomePage() {
-  const [selectedCategory, setSelectedCategory] = useState<SchemeCategory>("All");
+export default function BrokerHomePage({
+  recommendedVideos,
+}: {
+  recommendedVideos: React.ReactNode;
+}) {
+  const [selectedCategory, setSelectedCategory] =
+    useState<InventoryCategory>("All");
   const [schemes, setSchemes] = useState<NagpurScheme[]>(NAGPUR_SCHEMES);
+  const [rentals, setRentals] = useState<Property[] | null>(null);
+  const [rentalsLoading, setRentalsLoading] = useState(false);
   const [rentalPortalHref, setRentalPortalHref] = useState("/findhome");
 
   // Quick WhatsApp Enquiry Form State
@@ -245,7 +326,11 @@ export default function BrokerHomePage() {
     fetch("/api/sale-schemes")
       .then((r) => r.json())
       .then((data) => {
-        if (data?.success && Array.isArray(data.schemes) && data.schemes.length > 0) {
+        if (
+          data?.success &&
+          Array.isArray(data.schemes) &&
+          data.schemes.length > 0
+        ) {
           setSchemes(data.schemes);
         }
       })
@@ -256,6 +341,32 @@ export default function BrokerHomePage() {
     selectedCategory === "All"
       ? schemes
       : schemes.filter((s) => s.category === selectedCategory);
+
+  async function selectCategory(category: InventoryCategory) {
+    setSelectedCategory(category);
+    if (category !== "Rental" || rentals !== null || rentalsLoading) return;
+
+    setRentalsLoading(true);
+    try {
+      const response = await fetch("/api/properties?limit=9", {
+        credentials: "omit",
+      });
+      const data = await response.json();
+      if (response.ok && data.success && Array.isArray(data.properties)) {
+        setRentals(data.properties);
+      }
+    } catch {
+      // A subsequent Rental selection can retry the public feed.
+    } finally {
+      setRentalsLoading(false);
+    }
+  }
+
+  const rentalStatus = rentalsLoading
+    ? "Loading rental properties…"
+    : rentals === null
+      ? "Unable to load rental properties. Select Rental to try again."
+      : "No rental properties are currently available.";
 
   const handleWhatsAppFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -268,122 +379,113 @@ export default function BrokerHomePage() {
       inqPhone ? `• Contact: ${inqPhone}` : null,
     ].filter(Boolean);
 
-    window.open(buildWhatsAppUrl(lines.join("\n")), "_blank", "noopener,noreferrer");
+    window.open(
+      buildWhatsAppUrl(lines.join("\n")),
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
-    <div className="min-h-screen bg-[#F5FAFB] text-[#262A2B]">
-      {/* ── 1. HERO SECTION (Property Clinic Brand & Nagpur Real Estate) ── */}
-      <section className="hero-pinkcity relative overflow-hidden py-12 sm:py-16 lg:py-20">
-        <div className="max-w-content mx-auto px-4 sm:px-6 relative z-10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Content */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#B8DCE0] shadow-xs text-xs font-extrabold text-[#2B6E76]">
-                <MapPin size={14} className="text-[#51A7B0]" />
-                <span>South Ambazari Road, Nagpur · Maharashtra 440022</span>
-              </div>
-
-              <div className="bg-white/90 inline-block px-4 py-2.5 rounded-2xl border border-[#CCE2E5] shadow-xs">
-                <VassgoLogo size="lg" variant="full" subtitle={SITE_TAGLINE} priority />
-              </div>
-
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#262A2B] leading-[1.15]">
-                Nagpur&apos;s Trusted Partner for{" "}
-                <span className="text-[#51A7B0]">Property &amp; Flat Sell</span> and{" "}
-                <span className="text-[#343434] underline decoration-[#51A7B0] decoration-4 underline-offset-4">
-                  Home Rent
+    <div className="min-h-screen bg-canvas text-ink">
+      {/* ── 1. WHITE CANVAS HERO ── */}
+      <section
+        id="home"
+        className="scroll-mt-20 bg-canvas py-12 sm:py-16 lg:py-24"
+      >
+        <div className="mx-auto max-w-content px-6 lg:px-10">
+          <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.85fr)] lg:gap-12">
+            {/* Editorial Headline Column */}
+            <div className="min-w-0 space-y-6 lg:space-y-8">
+              <a
+                href={BUSINESS_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="type-caption inline-flex items-center gap-2 rounded-full bg-surface-soft px-3.5 py-2 text-ink transition-colors hover:bg-hairline"
+              >
+                <MapPin size={13} aria-hidden="true" />
+                <span>
+                  {BUSINESS_AREA}, {SITE_CITY} – {BUSINESS_POSTAL_CODE}
                 </span>
+              </a>
+
+              <h1 className="type-display-xl max-w-[14ch] text-balance text-ink">
+                Healthy property, built for Nagpur.
               </h1>
 
-              <p className="text-sm sm:text-base text-[#485051] max-w-2xl leading-relaxed font-medium">
-                Explore RERA-approved residential flat schemes, verified resale homes, NMRDA plots,
-                and commercial spaces across Nagpur — with instant, transparent consultation on
-                WhatsApp. Looking for a rental home? Visit our dedicated{" "}
-                <strong className="text-[#2B6E76]">Find Rented Home</strong> portal.
+              <p className="type-body-lg max-w-[46ch] text-ink">
+                RERA-approved residential flat schemes, verified resale homes,
+                NMRDA plots, and commercial spaces — plus our dedicated{" "}
+                <span className="font-[480]">Find Rented Home</span> portal for
+                verified rentals across Nagpur.
               </p>
 
-              {/* Primary Dual Actions */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              {/* Signature Monochrome Pill Pair */}
+              <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 <a
                   href={buildWhatsAppUrl(
                     "Hello Property Clinic Nagpur, I want details about Property & Flat Schemes for sale in Nagpur."
                   )}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-terracotta text-sm py-3.5 px-6 rounded-2xl shadow-lg"
+                  className="pill-btn-primary w-full sm:w-auto"
                 >
-                  <MessageCircle size={18} />
+                  <MessageCircle size={17} aria-hidden="true" />
                   <span>Enquire on WhatsApp</span>
                 </a>
 
-                <a
+                <Link
                   href={rentalPortalHref}
-                  className="btn-royal-green text-sm py-3.5 px-6 rounded-2xl shadow-md"
+                  className="pill-btn-secondary w-full sm:w-auto"
                 >
-                  <Home size={18} className="text-[#7AC6CE]" />
-                  <span>Find Rented Home (Nagpur)</span>
-                  <ArrowRight size={16} />
-                </a>
+                  <Home size={17} aria-hidden="true" />
+                  <span>Find rented home</span>
+                  <RentalPortalArrow />
+                </Link>
 
                 <a
                   href={`tel:${BUSINESS_PHONE_E164}`}
-                  className="btn-sandstone text-sm py-3.5 px-5 rounded-2xl"
+                  className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full px-4 py-2 text-[16px] font-[480] text-ink underline-offset-4 hover:underline sm:justify-start"
                 >
-                  <Phone size={16} className="text-[#51A7B0]" />
+                  <Phone size={15} aria-hidden="true" />
                   <span>{BUSINESS_PHONE_DISPLAY}</span>
                 </a>
               </div>
-
-              {/* Trust Strip */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-3">
-                <div className="bg-white/85 border border-[#CCE2E5] rounded-2xl px-3.5 py-2.5">
-                  <p className="text-xs font-black text-[#2B6E76]">Property &amp; Flat Sell</p>
-                  <p className="text-[11px] text-[#485051] font-medium">
-                    New Schemes, Resale &amp; Plots
-                  </p>
-                </div>
-                <div className="bg-white/85 border border-[#CCE2E5] rounded-2xl px-3.5 py-2.5">
-                  <p className="text-xs font-black text-[#2B6E76]">Home Rent Service</p>
-                  <p className="text-[11px] text-[#485051] font-medium">
-                    findhome.epropertyclinic.in
-                  </p>
-                </div>
-                <div className="bg-white/85 border border-[#CCE2E5] rounded-2xl px-3.5 py-2.5 col-span-2 sm:col-span-1">
-                  <p className="text-xs font-black text-[#2B6E76]">Direct WhatsApp Desk</p>
-                  <p className="text-[11px] text-[#485051] font-medium">
-                    Instant Site Visit Scheduling
-                  </p>
-                </div>
-              </div>
             </div>
 
-            {/* Right Quick WhatsApp Enquiry Card */}
-            <div className="lg:col-span-5">
-              <div className="card-heritage p-6 sm:p-7 space-y-4 border-2 border-[#CCE2E5]">
-                <div className="flex items-center justify-between border-b border-[#D5E7E9] pb-3.5">
-                  <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-[#51A7B0]">
+            {/* Right Hairline Quick Enquiry Card */}
+            <div className="min-w-0">
+              <div className="rounded-lg border border-hairline bg-canvas p-6 sm:p-8">
+                <div className="mb-5 flex items-start justify-between gap-4 border-b border-hairline-soft pb-4">
+                  <div className="space-y-1.5">
+                    <span className="type-caption block text-ink">
                       Instant Nagpur Desk
                     </span>
-                    <h2 className="text-lg sm:text-xl font-black text-[#262A2B]">
-                      Quick Property Enquiry
+                    <h2 className="text-[24px] font-[700] leading-[1.3] text-ink">
+                      Quick property enquiry
                     </h2>
                   </div>
-                  <div className="w-10 h-10 rounded-2xl bg-[#EAF6F7] text-[#51A7B0] flex items-center justify-center border border-[#B8DCE0]">
-                    <MessageCircle size={20} />
-                  </div>
+                  <span
+                    className="icon-btn-circular shrink-0"
+                    aria-hidden="true"
+                  >
+                    <MessageCircle size={18} />
+                  </span>
                 </div>
 
-                <form onSubmit={handleWhatsAppFormSubmit} className="space-y-3">
+                <form onSubmit={handleWhatsAppFormSubmit} className="space-y-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#343434] mb-1">
+                    <label
+                      htmlFor="inq-service"
+                      className="type-caption mb-1.5 block text-ink"
+                    >
                       I am looking for
                     </label>
                     <select
+                      id="inq-service"
                       value={inqService}
                       onChange={(e) => setInqService(e.target.value)}
-                      className="input-heritage py-2.5 text-xs sm:text-sm font-bold"
+                      className="input-heritage"
                     >
                       <option value="Property / Flat Sell in Nagpur">
                         Buy Flat / Apartment in Nagpur
@@ -403,15 +505,19 @@ export default function BrokerHomePage() {
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-[#343434] mb-1">
-                        Nagpur Locality
+                      <label
+                        htmlFor="inq-locality"
+                        className="type-caption mb-1.5 block text-ink"
+                      >
+                        Locality
                       </label>
                       <select
+                        id="inq-locality"
                         value={inqLocality}
                         onChange={(e) => setInqLocality(e.target.value)}
-                        className="input-heritage py-2.5 text-xs sm:text-sm font-bold"
+                        className="input-heritage"
                       >
                         {NAGPUR_LOCALITIES.map((loc) => (
                           <option key={loc} value={loc}>
@@ -421,89 +527,139 @@ export default function BrokerHomePage() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#343434] mb-1">
-                        Budget Range
+                      <label
+                        htmlFor="inq-budget"
+                        className="type-caption mb-1.5 block text-ink"
+                      >
+                        Budget
                       </label>
                       <input
+                        id="inq-budget"
                         type="text"
                         placeholder="e.g. ₹45L – ₹75L"
                         value={inqBudget}
                         onChange={(e) => setInqBudget(e.target.value)}
-                        className="input-heritage py-2.5 text-xs sm:text-sm"
+                        className="input-heritage"
                       />
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-[#343434] mb-1">
-                        Your Name
+                      <label
+                        htmlFor="inq-name"
+                        className="type-caption mb-1.5 block text-ink"
+                      >
+                        Your name
                       </label>
                       <input
+                        id="inq-name"
                         type="text"
-                        placeholder="Enter full name"
+                        placeholder="Full name"
                         value={inqName}
                         onChange={(e) => setInqName(e.target.value)}
-                        className="input-heritage py-2.5 text-xs sm:text-sm"
+                        className="input-heritage"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold text-[#343434] mb-1">
-                        Mobile Number
+                      <label
+                        htmlFor="inq-phone"
+                        className="type-caption mb-1.5 block text-ink"
+                      >
+                        Mobile
                       </label>
                       <input
+                        id="inq-phone"
                         type="tel"
                         placeholder="+91 98XXX XXXXX"
                         value={inqPhone}
                         onChange={(e) => setInqPhone(e.target.value)}
-                        className="input-heritage py-2.5 text-xs sm:text-sm"
+                        className="input-heritage"
                       />
                     </div>
                   </div>
 
-                  <button
-                    type="submit"
-                    className="btn-terracotta w-full py-3.5 text-sm font-black rounded-2xl shadow-md"
-                  >
-                    <MessageCircle size={17} />
-                    <span>Send Enquiry on WhatsApp</span>
+                  <button type="submit" className="pill-btn-primary w-full py-3">
+                    <MessageCircle size={17} aria-hidden="true" />
+                    <span>Send enquiry on WhatsApp</span>
                   </button>
                 </form>
 
-                <p className="text-[11px] text-[#616D6E] text-center font-medium">
-                  Direct office line:{" "}
-                  <strong className="text-[#343434]">{BUSINESS_PHONE_DISPLAY}</strong> · Zero
-                  obligation advisory
+                <p className="mt-4 text-center text-[13px] font-[330] text-ink">
+                  Direct line:{" "}
+                  <span className="font-[480]">{BUSINESS_PHONE_DISPLAY}</span> ·
+                  Zero obligation advisory
                 </p>
               </div>
             </div>
           </div>
+
+          {/* Video Showcase Shelf inside White Hero Frame */}
+          <div className="mt-12 lg:mt-16">{recommendedVideos}</div>
         </div>
       </section>
 
-      {/* ── 2. TWO PILLARS: PROPERTY & FLAT SELL + FIND RENTED HOME PORTAL ── */}
-      <section className="max-w-content mx-auto px-4 sm:px-6 -mt-6 relative z-20">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div className="bg-white rounded-3xl border-2 border-[#CCE2E5] p-6 shadow-md flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#EAF6F7] text-[#2B6E76] text-[11px] font-black uppercase tracking-wider">
-                <Building2 size={13} /> Service 01 · Buy &amp; Sell
-              </div>
-              <h2 className="text-xl font-black text-[#262A2B]">
-                Property &amp; Flat Sell / Schemes in Nagpur
+      {/* ── 2. INVERSE BLACK MARQUEE STRIP (36px) ── */}
+      <div
+        className="editorial-marquee-wrap flex h-[36px] w-full items-center overflow-hidden bg-inverse-canvas text-inverse-ink"
+        aria-label="Featured Nagpur locations and services"
+      >
+        <div className="editorial-marquee-track items-center gap-10 pr-10">
+          {[...MARQUEE_ITEMS, ...MARQUEE_ITEMS].map((item, idx) => (
+            <span
+              key={`${item}-${idx}`}
+              className="type-caption flex items-center gap-10 whitespace-nowrap text-inverse-ink"
+            >
+              <span>{item}</span>
+              <span aria-hidden="true">·</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* ── 3. WHITE FEATURE SECTION + LILAC PROMO BANNER ── */}
+      <section className="mx-auto max-w-content px-6 py-16 lg:px-10 lg:py-24">
+        {/* Lilac Promo Banner — single reserved Magenta Promo CTA */}
+        <div className="mb-12 flex flex-col items-start justify-between gap-4 rounded-md bg-block-lilac px-6 py-4 md:flex-row md:items-center">
+          <div className="space-y-1">
+            <span className="type-caption block text-ink">
+              Weekend Site Visits · Nagpur
+            </span>
+            <p className="text-[16px] font-[480] leading-[1.4] text-ink">
+              Tour RERA-approved flats and NMRDA layouts with our advisory team.
+            </p>
+          </div>
+          <a
+            href={buildWhatsAppUrl(
+              "Hello Property Clinic Nagpur, I would like to book a weekend site visit."
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="pill-btn-magenta shrink-0 whitespace-nowrap"
+          >
+            Book a site visit
+          </a>
+        </div>
+
+        {/* Clean Two-Column White Feature Tiles */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <div className="flex flex-col justify-between gap-8 rounded-lg border border-hairline bg-canvas p-8 lg:p-10">
+            <div className="space-y-4">
+              <span className="type-caption inline-block rounded-full bg-surface-soft px-3 py-1.5 text-ink">
+                01 · Buy &amp; Sell
+              </span>
+              <h2 className="type-headline text-ink">
+                Property &amp; flat schemes across Nagpur.
               </h2>
-              <p className="text-xs sm:text-sm text-[#485051] leading-relaxed">
-                Verified 2/3/4 BHK flats, new builder schemes, NMRDA sanctioned plots, and
-                commercial spaces across South Ambazari Road, Dharampeth, Ramdaspeth, Wardha Road,
-                Besa &amp; MIHAN.
+              <p className="text-[18px] font-[320] leading-[1.45] tracking-[-0.014em] text-ink">
+                Verified 2/3/4 BHK flats, new builder schemes, NMRDA sanctioned
+                plots, and commercial spaces across South Ambazari Road,
+                Dharampeth, Ramdaspeth, Wardha Road, Besa &amp; MIHAN.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2.5">
-              <a
-                href="#schemes"
-                className="btn-terracotta text-xs py-2.5 px-4 rounded-xl"
-              >
-                Browse Nagpur Schemes
+            <div className="flex flex-wrap gap-3">
+              <a href="#schemes" className="pill-btn-primary">
+                Browse schemes
               </a>
               <a
                 href={buildWhatsAppUrl(
@@ -511,179 +667,331 @@ export default function BrokerHomePage() {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-sandstone text-xs py-2.5 px-4 rounded-xl"
+                className="pill-btn-secondary"
               >
-                <MessageCircle size={14} className="text-[#51A7B0]" />
-                WhatsApp Advisor
+                WhatsApp advisor
               </a>
             </div>
           </div>
 
-          <div className="bg-[#232728] text-white rounded-3xl border-2 border-[#51A7B0] p-6 shadow-md flex flex-col justify-between gap-4">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#51A7B0]/20 text-[#8CD5DD] text-[11px] font-black uppercase tracking-wider border border-[#51A7B0]/40">
-                <Home size={13} /> Service 02 · Rental Portal
-              </div>
-              <h2 className="text-xl font-black text-white">
-                Home Rent Service in Nagpur
+          <div className="flex flex-col justify-between gap-8 rounded-lg border border-hairline bg-surface-soft p-8 lg:p-10">
+            <div className="space-y-4">
+              <span className="type-caption inline-block rounded-full bg-canvas px-3 py-1.5 text-ink">
+                02 · Rental Portal
+              </span>
+              <h2 className="type-headline text-ink">
+                Dedicated Nagpur home rent portal.
               </h2>
-              <p className="text-xs sm:text-sm text-[#C7DCDD] leading-relaxed">
-                Dedicated Nagpur rental portal on{" "}
-                <strong className="text-white">findhome.epropertyclinic.in</strong> — explore
-                verified rental flats &amp; houses, list rental property for free, and access Owner
-                &amp; Admin dashboards.
+              <p className="text-[18px] font-[320] leading-[1.45] tracking-[-0.014em] text-ink">
+                Explore verified rental flats and houses on{" "}
+                <span className="font-[480]">findhome.epropertyclinic.in</span>,
+                list your rental property for free, and manage enquiries from
+                one clean dashboard.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2.5">
-              <a
-                href={rentalPortalHref}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#51A7B0] hover:bg-[#3F9099] text-white text-xs font-black transition shadow-sm"
-              >
-                <Search size={14} />
-                Open Find Rented Home Portal
-                <ArrowRight size={14} />
-              </a>
+            <div className="flex flex-wrap gap-3">
+              <Link href={rentalPortalHref} className="pill-btn-primary">
+                <Search size={16} aria-hidden="true" />
+                Open rental portal
+                <RentalPortalArrow />
+              </Link>
               <Link
                 href="/signup?role=landlord"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#343434] hover:bg-[#424748] text-white text-xs font-bold border border-[#4F5657] transition"
+                className="pill-btn-secondary"
               >
-                List Rental Property
+                List rental property
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── 3. PROPERTY & FLAT SCHEMES LISTINGS (WHATSAPP ENQUIRY) ── */}
-      <section id="schemes" className="max-w-content mx-auto px-4 sm:px-6 pt-14 pb-8 space-y-6">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
-          <div className="space-y-1.5">
-            <span className="text-xs font-black uppercase tracking-wider text-[#51A7B0]">
+      {/* ── 4. LIME COLOR-BLOCK SECTION — SYSTEMS / SCHEMES & RENTALS ── */}
+      <section id="schemes" className="scroll-mt-20 md:px-6 lg:px-10">
+        <div className="color-block-section color-block-lime space-y-10">
+          <div className="mx-auto max-w-3xl space-y-4 text-center">
+            <span className="type-eyebrow block text-ink">
               Featured Nagpur Inventory
             </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-[#262A2B]">
-              Property &amp; Flat Schemes in Nagpur
+            <h2 className="type-display-lg text-balance text-ink">
+              Property &amp; flat schemes built to last.
             </h2>
-            <p className="text-xs sm:text-sm text-[#485051]">
-              Click <strong>Enquire on WhatsApp</strong> on any scheme for floor plans, site visit
-              timings, and exact pricing.
+            <p className="type-subhead mx-auto max-w-[42ch] text-ink">
+              Filter by category and open WhatsApp on any listing for floor
+              plans, site visits, and exact pricing.
             </p>
           </div>
 
-          {/* Category Filter Chips */}
-          <div className="flex flex-wrap items-center gap-2">
-            {(
-              ["All", "Flats & Apartments", "Plots & Layouts", "Commercial", "Independent House"] as SchemeCategory[]
-            ).map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-2xl text-xs font-extrabold transition border ${
-                  selectedCategory === cat
-                    ? "bg-[#51A7B0] text-white border-[#51A7B0] shadow-sm"
-                    : "bg-white text-[#343434] border-[#CCE2E5] hover:bg-[#EAF6F7]"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
+          {/* Pill Toggle Tabs (Selected = black primary pill) */}
+          <div
+            className="flex flex-wrap items-center justify-center gap-2"
+            role="group"
+            aria-label="Filter inventory by category"
+          >
+            {INVENTORY_CATEGORIES.map((cat) => {
+              const isSelected = selectedCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => selectCategory(cat)}
+                  className={`min-h-[44px] rounded-full px-5 py-2 text-[15px] font-[480] leading-snug transition-transform active:scale-[0.97] ${
+                    isSelected
+                      ? "bg-primary text-on-primary"
+                      : "bg-canvas text-ink hover:bg-surface-soft"
+                  }`}
+                >
+                  {cat}
+                </button>
+              );
+            })}
           </div>
-        </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredSchemes.map((scheme) => {
-            const detailHref = `/schemes/${encodeURIComponent(scheme.slug || scheme.id)}`;
-            const waHref = buildWhatsAppUrl(
-              `Hello Property Clinic Nagpur, I would like details, floor plan & price for "${scheme.title}" (${scheme.locality} — ${scheme.config}).`
-            );
-            return (
-              <article
-                key={scheme.id}
-                className="card-heritage-hover overflow-hidden flex flex-col justify-between"
-              >
-                <div>
-                  <SchemeCardPhotos scheme={scheme} href={detailHref} />
+          {selectedCategory === "Rental" && !rentals?.length && (
+            <p
+              role="status"
+              className="py-8 text-center text-[18px] font-[340] text-ink"
+            >
+              {rentalStatus}
+            </p>
+          )}
 
-                  <div className="p-5 space-y-3">
-                    <div>
-                      <p className="text-[11px] font-extrabold text-[#51A7B0] flex items-center gap-1 mb-1">
-                        <MapPin size={12} /> {scheme.locality}
-                      </p>
-                      <Link href={detailHref} className="hover:text-[#51A7B0] transition">
-                        <h3 className="text-lg font-black text-[#262A2B] leading-snug">
-                          {scheme.title}
-                        </h3>
-                      </Link>
-                      <p className="text-xs font-bold text-[#485051] mt-1">{scheme.config}</p>
-                    </div>
-
-                    <div className="flex flex-wrap gap-1.5">
-                      {scheme.highlights.map((h) => (
-                        <span
-                          key={h}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#EFF7F8] text-[#2B6E76] border border-[#CCE2E5]"
-                        >
-                          <CheckCircle2 size={11} className="text-[#51A7B0]" />
-                          {h}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="px-5 pb-5 pt-3 border-t border-[#E2EFF1] flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider font-bold text-[#616D6E]">
-                      Starting Price
-                    </p>
-                    <p className="text-base font-black text-[#262A2B]">{scheme.priceLabel}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Link
-                      href={detailHref}
-                      className="px-3 py-2.5 rounded-xl bg-[#EFF7F8] hover:bg-[#E2F1F3] text-[#2B6E76] border border-[#CCE2E5] text-xs font-extrabold transition"
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {selectedCategory === "Rental"
+              ? rentals?.map((property) => (
+                  <PropertyCard key={property.id} property={property} />
+                ))
+              : filteredSchemes.map((scheme) => {
+                  const detailHref = `/schemes/${encodeURIComponent(
+                    scheme.slug || scheme.id
+                  )}`;
+                  const waHref = buildWhatsAppUrl(
+                    `Hello Property Clinic Nagpur, I would like details, floor plan & price for "${scheme.title}" (${scheme.locality} — ${scheme.config}).`
+                  );
+                  return (
+                    <article
+                      key={scheme.id}
+                      className="flex flex-col justify-between overflow-hidden rounded-lg bg-canvas transition-all duration-200 hover:-translate-y-0.5 hover:shadow-soft"
                     >
-                      Details
-                    </Link>
-                    <a
-                      href={waHref}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="btn-whatsapp text-xs py-2.5 px-3.5 rounded-xl"
-                    >
-                      <MessageCircle size={15} />
-                      WhatsApp
-                    </a>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+                      <div>
+                        <SchemeCardPhotos scheme={scheme} href={detailHref} />
+
+                        <div className="space-y-3 p-6">
+                          <div className="space-y-1.5">
+                            <p className="type-caption flex items-center gap-1.5 text-ink">
+                              <MapPin size={12} aria-hidden="true" />
+                              <span>{scheme.locality}</span>
+                            </p>
+                            <Link
+                              href={detailHref}
+                              className="block underline-offset-4 hover:underline"
+                            >
+                              <h3 className="text-[22px] font-[700] leading-[1.28] text-ink">
+                                {scheme.title}
+                              </h3>
+                            </Link>
+                            <p className="text-[16px] font-[330] leading-[1.4] text-ink">
+                              {scheme.config}
+                            </p>
+                          </div>
+
+                          <ul className="space-y-1.5 pt-1">
+                            {scheme.highlights.map((h) => (
+                              <li
+                                key={h}
+                                className="flex items-center gap-2 text-[14px] font-[340] text-ink"
+                              >
+                                <Check
+                                  size={14}
+                                  className="shrink-0 text-semantic-success"
+                                  aria-hidden="true"
+                                />
+                                <span>{h}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline-soft px-6 py-4">
+                        <div>
+                          <p className="type-caption text-ink">Starting Price</p>
+                          <p className="mt-1 text-[18px] font-[700] text-ink">
+                            {scheme.priceLabel}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={detailHref}
+                            className="pill-btn-secondary px-4 py-2 text-[14px]"
+                          >
+                            Details
+                          </Link>
+                          <a
+                            href={waHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="pill-btn-primary px-4 py-2 text-[14px]"
+                          >
+                            <MessageCircle size={14} aria-hidden="true" />
+                            WhatsApp
+                          </a>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+          </div>
         </div>
       </section>
 
-      {/* ── 4. NAGPUR LOCALITIES COVERAGE ── */}
-      <section id="localities" className="max-w-content mx-auto px-4 sm:px-6 py-10">
-        <div className="bg-white rounded-3xl border border-[#CCE2E5] p-6 sm:p-8 shadow-sm space-y-5">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <span className="text-xs font-black uppercase tracking-wider text-[#51A7B0]">
-                Hyperlocal Nagpur Expertise
+      {/* White Canvas Breathing Space */}
+      <div className="h-16 md:h-24" aria-hidden="true" />
+
+      {/* ── 5. NAVY COLOR-BLOCK SECTION — SHIP RENTALS STORY (Only dark block above footer) ── */}
+      <section className="md:px-6 lg:px-10">
+        <div className="color-block-section color-block-navy">
+          <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-10 lg:grid-cols-[1.25fr_0.75fr]">
+            <div className="space-y-6">
+              <span className="type-eyebrow block text-inverse-ink">
+                findhome.epropertyclinic.in
               </span>
-              <h2 className="text-xl sm:text-2xl font-black text-[#262A2B]">
-                Buy, Sell &amp; Rent Across Prime Nagpur Localities
+              <h2 className="type-display-lg text-balance text-inverse-ink">
+                Rent or list verified Nagpur homes without the noise.
+              </h2>
+              <p className="type-body-lg max-w-[44ch] text-inverse-ink">
+                Our dedicated rental portal connects owners and tenants directly
+                across Nagpur — with transparent rent details, photo galleries,
+                and instant enquiry tracking.
+              </p>
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Link
+                  href={rentalPortalHref}
+                  className="pill-btn-secondary border-none bg-canvas text-ink"
+                >
+                  Open rental portal
+                  <RentalPortalArrow />
+                </Link>
+                <Link
+                  href="/signup?role=landlord"
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-on-inverse-soft px-5 py-2.5 text-[16px] font-[480] text-inverse-ink transition-opacity hover:opacity-90"
+                >
+                  <span>List property</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              {[
+                ["01", "Direct Listings", "Owner & admin verified properties"],
+                ["02", "Fast Search", "Filter by Nagpur locality & budget"],
+                ["03", "Shortlist", "Save favorites and compare easily"],
+                ["04", "Quick Visits", "Schedule viewings on WhatsApp"],
+              ].map(([num, title, desc]) => (
+                <div
+                  key={num}
+                  className="space-y-2 rounded-md border border-white/15 bg-white/[0.06] p-5"
+                >
+                  <span className="type-caption block text-inverse-ink/80">
+                    {num}
+                  </span>
+                  <h3 className="text-[18px] font-[540] text-inverse-ink">
+                    {title}
+                  </h3>
+                  <p className="text-[14px] font-[320] leading-[1.4] text-inverse-ink/85">
+                    {desc}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* White Canvas Breathing Space */}
+      <div className="h-16 md:h-24" aria-hidden="true" />
+
+      {/* ── 6. MINT COLOR-BLOCK SECTION — WHY PROPERTY CLINIC NAGPUR ── */}
+      <section className="md:px-6 lg:px-10">
+        <div className="color-block-section color-block-mint space-y-10">
+          <div className="mx-auto max-w-3xl space-y-4 text-center">
+            <span className="type-eyebrow block text-ink">
+              Why Property Clinic
+            </span>
+            <h2 className="type-display-lg text-balance text-ink">
+              Clear guidance from first call to handover.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                icon: ShieldCheck,
+                title: "Clear-Title & RERA",
+                desc: "Thorough verification of NMRDA, RL, RERA, and ownership documents before every deal.",
+              },
+              {
+                icon: Landmark,
+                title: "New Schemes & Resale",
+                desc: "Curated builder flat schemes, ready-to-move apartments, and high-growth Nagpur plots.",
+              },
+              {
+                icon: Compass,
+                title: "Rental Portal",
+                desc: "Dedicated findhome.epropertyclinic.in portal for Nagpur rentals & owner listings.",
+              },
+              {
+                icon: Sparkles,
+                title: "Healthy Future Advisory",
+                desc: "Honest pricing, bank loan assistance, and end-to-end registry & handover support.",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="space-y-4 rounded-lg bg-canvas p-6"
+                >
+                  <span className="icon-btn-circular" aria-hidden="true">
+                    <Icon size={19} />
+                  </span>
+                  <h3 className="text-[20px] font-[700] leading-[1.3] text-ink">
+                    {item.title}
+                  </h3>
+                  <p className="text-[16px] font-[330] leading-[1.45] text-ink">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* White Canvas Breathing Space */}
+      <div className="h-16 md:h-24" aria-hidden="true" />
+
+      {/* ── 7. CREAM COLOR-BLOCK SECTION — PRIME NAGPUR LOCALITIES ── */}
+      <section id="localities" className="scroll-mt-20 md:px-6 lg:px-10">
+        <div className="color-block-section color-block-cream space-y-8">
+          <div className="flex flex-col items-start justify-between gap-6 md:flex-row md:items-end">
+            <div className="max-w-2xl space-y-3">
+              <span className="type-eyebrow block text-ink">
+                Hyperlocal Nagpur Coverage
+              </span>
+              <h2 className="type-display-lg text-ink">
+                Buy, sell &amp; rent across prime localities.
               </h2>
             </div>
-            <Link
-              href="/search"
-              className="text-xs font-black text-[#2B6E76] hover:text-[#51A7B0] inline-flex items-center gap-1"
-            >
-              Explore Rental Search <ArrowRight size={14} />
+            <Link href="/search" className="pill-btn-secondary shrink-0">
+              Explore rental search
+              <ArrowRight size={15} aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {NAGPUR_LOCALITIES.map((loc) => (
               <a
                 key={loc}
@@ -692,124 +1000,90 @@ export default function BrokerHomePage() {
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-3.5 py-2 rounded-2xl bg-[#EFF7F8] hover:bg-[#51A7B0] text-[#343434] hover:text-white border border-[#CCE2E5] text-xs font-bold transition inline-flex items-center gap-1.5"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-canvas px-4 py-2 text-[15px] font-[480] text-ink transition-colors hover:bg-primary hover:text-on-primary"
               >
-                <MapPin size={12} />
-                {loc}
+                <MapPin size={13} aria-hidden="true" />
+                <span>{loc}</span>
               </a>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── 5. WHY PROPERTY CLINIC NAGPUR ── */}
-      <section className="max-w-content mx-auto px-4 sm:px-6 py-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            {
-              icon: ShieldCheck,
-              title: "Clear-Title & RERA Guidance",
-              desc: "Thorough verification of NMRDA, RL, RERA, and property ownership documents before every deal.",
-            },
-            {
-              icon: Landmark,
-              title: "New Schemes & Resale",
-              desc: "Access curated builder flat schemes, ready-to-move apartments, and high-growth Nagpur plots.",
-            },
-            {
-              icon: Compass,
-              title: "Dedicated Rental Portal",
-              desc: "Separate findhome.epropertyclinic.in portal for Nagpur home rent, owner listing & tenant matching.",
-            },
-            {
-              icon: Sparkles,
-              title: "Healthy Future Advisory",
-              desc: "Honest pricing, bank loan assistance, and end-to-end registry & handover support in Nagpur.",
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="bg-white rounded-3xl border border-[#CCE2E5] p-5 space-y-2.5 shadow-2xs"
+      {/* White Canvas Breathing Space */}
+      <div className="h-16 md:h-24" aria-hidden="true" />
+
+      {/* ── 8. CORAL COLOR-BLOCK SECTION — OFFICE & SOCIAL CONNECT ── */}
+      <section id="contact" className="scroll-mt-20 md:px-6 lg:px-10">
+        <div className="color-block-section color-block-coral">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+            <div className="space-y-5 lg:col-span-7">
+              <span className="type-eyebrow block text-ink">
+                Visit Property Clinic Nagpur
+              </span>
+              <h2 className="type-display-lg text-balance text-ink">
+                {SITE_NAME} — {BUSINESS_AREA}, {SITE_CITY}
+              </h2>
+              <a
+                href={BUSINESS_MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="type-body-lg block max-w-[46ch] text-ink underline-offset-4 hover:underline"
               >
-                <div className="w-10 h-10 rounded-2xl bg-[#EAF6F7] text-[#51A7B0] flex items-center justify-center border border-[#B8DCE0]">
-                  <Icon size={20} />
-                </div>
-                <h3 className="font-black text-sm text-[#262A2B]">{item.title}</h3>
-                <p className="text-xs text-[#485051] leading-relaxed">{item.desc}</p>
+                {BUSINESS_ADDRESS}
+              </a>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <a
+                  href={`tel:${BUSINESS_PHONE_E164}`}
+                  className="pill-btn-primary"
+                >
+                  <Phone size={16} aria-hidden="true" />
+                  {BUSINESS_PHONE_DISPLAY}
+                </a>
+                <a
+                  href={buildWhatsAppUrl(
+                    "Hello Property Clinic Nagpur, I would like to schedule an office visit / property consultation."
+                  )}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pill-btn-secondary border-none bg-canvas text-ink"
+                >
+                  <MessageCircle size={16} aria-hidden="true" />
+                  Chat on WhatsApp
+                </a>
               </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* ── 6. NAGPUR OFFICE & SOCIAL CONNECT ── */}
-      <section id="contact" className="max-w-content mx-auto px-4 sm:px-6 py-10">
-        <div className="bg-[#232728] text-white rounded-3xl border-2 border-[#51A7B0] p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-7 space-y-4">
-            <span className="text-xs font-black uppercase tracking-wider text-[#7AC6CE]">
-              Visit Property Clinic Nagpur
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-black text-white">
-              {SITE_NAME} — South Ambazari Road, Nagpur
-            </h2>
-            <p className="text-sm text-[#C7DCDD] leading-relaxed">{BUSINESS_ADDRESS}</p>
-
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a
-                href={`tel:${BUSINESS_PHONE_E164}`}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-[#262A2B] font-black text-xs sm:text-sm"
-              >
-                <Phone size={15} className="text-[#51A7B0]" />
-                {BUSINESS_PHONE_DISPLAY}
-              </a>
-              <a
-                href={buildWhatsAppUrl(
-                  "Hello Property Clinic Nagpur, I would like to schedule an office visit / property consultation."
-                )}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#51A7B0] hover:bg-[#3F9099] text-white font-black text-xs sm:text-sm transition"
-              >
-                <MessageCircle size={15} />
-                Chat on WhatsApp
-              </a>
             </div>
-          </div>
 
-          <div className="lg:col-span-5 bg-[#2E3335] rounded-2xl p-5 border border-[#444B4D] space-y-3">
-            <p className="text-xs font-black uppercase tracking-wider text-[#7AC6CE]">
-              Follow Property Clinic
-            </p>
-            <div className="space-y-2">
-              <a
-                href={SOCIAL_LINKS.facebook}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#232728] hover:bg-[#51A7B0] text-xs font-bold transition"
-              >
-                <span>Facebook · @epropertyclinic</span>
-                <ExternalLink size={14} />
-              </a>
-              <a
-                href={SOCIAL_LINKS.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#232728] hover:bg-[#51A7B0] text-xs font-bold transition"
-              >
-                <span>YouTube · Property Clinic Tours</span>
-                <ExternalLink size={14} />
-              </a>
-              <a
-                href={SOCIAL_LINKS.instagram}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#232728] hover:bg-[#51A7B0] text-xs font-bold transition"
-              >
-                <span>Instagram · @lochan_meera</span>
-                <ExternalLink size={14} />
-              </a>
+            <div className="space-y-3 rounded-lg bg-canvas p-6 lg:col-span-5">
+              <p className="type-caption mb-3 text-ink">
+                Follow Property Clinic
+              </p>
+              {[
+                {
+                  href: SOCIAL_LINKS.facebook,
+                  label: "Facebook · @epropertyclinic",
+                },
+                {
+                  href: SOCIAL_LINKS.youtube,
+                  label: "YouTube · Property Clinic Tours",
+                },
+                {
+                  href: SOCIAL_LINKS.instagram,
+                  label: `Instagram · @${INSTAGRAM_HANDLE}`,
+                },
+              ].map((social) => (
+                <a
+                  key={social.href}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex min-h-[48px] items-center justify-between gap-3 rounded-full bg-surface-soft px-5 py-2.5 text-[15px] font-[480] text-ink transition-colors hover:bg-primary hover:text-on-primary"
+                >
+                  <span>{social.label}</span>
+                  <ArrowUpRight size={16} aria-hidden="true" />
+                </a>
+              ))}
             </div>
           </div>
         </div>

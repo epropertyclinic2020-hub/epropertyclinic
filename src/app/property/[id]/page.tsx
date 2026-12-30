@@ -1,33 +1,38 @@
 import { Suspense } from "react";
+import { cookies, headers } from "next/headers";
 import RelatedPropertyVideos from "@/components/RelatedPropertyVideos";
-import { isPropertyPubliclyVisible } from "@/lib/property-privacy";
-import { db } from "@/lib/server-db";
+import { canAudienceAccessProperty, isPropertyPubliclyVisible, propertyForAudience } from "@/lib/property-privacy";
+import { requestAudience } from "@/lib/request-identity";
 import PropertyDetailPage from "./PropertyDetailPage";
-
-async function RentalPropertyVideos({ id }: { id: string }) {
-  const property = await db.getPropertyById(id).catch(() => null);
-  if (!property || !isPropertyPubliclyVisible(property)) return null;
-
-  return (
-    <RelatedPropertyVideos
-      category={property.propertyType}
-      locality={property.locality}
-      city={property.city}
-      purpose="rent"
-    />
-  );
-}
+import { readProperty } from "./readProperty";
 
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
+  const [property, requestHeaders, requestCookies] = await Promise.all([
+    readProperty(id).catch(() => null),
+    headers(),
+    cookies(),
+  ]);
+  const audience = requestAudience({ headers: requestHeaders, cookies: requestCookies });
+  const visible = property && canAudienceAccessProperty(property, audience)
+    ? propertyForAudience(property, audience)
+    : null;
+
   return (
     <PropertyDetailPage
-      params={params}
-      relatedVideos={
+      key={id}
+      id={id}
+      property={visible}
+      relatedVideos={visible && isPropertyPubliclyVisible(visible) && (
         <Suspense fallback={null}>
-          <RentalPropertyVideos id={id} />
+          <RelatedPropertyVideos
+            category={visible.propertyType}
+            locality={visible.locality}
+            city={visible.city}
+            purpose="rent"
+          />
         </Suspense>
-      }
+      )}
     />
   );
 }

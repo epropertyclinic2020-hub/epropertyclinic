@@ -54,6 +54,19 @@ export async function GET(
   }
 }
 
+export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const { id } = await params;
+    if (!await db.recordPropertyView(id, requestAudience(req))) {
+      return NextResponse.json({ error: "Property not found" }, { status: 404 });
+    }
+    return new NextResponse(null, { status: 204 });
+  } catch (err) {
+    console.error("Failed to record property view", err);
+    return NextResponse.json({ error: "Failed to record property view" }, { status: 500 });
+  }
+}
+
 /**
  * Fields nobody may set through this route, at any privilege level.
  *

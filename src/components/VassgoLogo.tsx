@@ -68,7 +68,7 @@ export default function VassgoLogo({
       <div
         className={`flex items-center justify-center flex-shrink-0 ${
           isOnDark
-            ? "bg-white/95 rounded-xl px-3 py-1.5 shadow-sm border border-[#51A7B0]/30"
+            ? "bg-white rounded-md px-3 py-1.5"
             : ""
         }`}
       >
@@ -84,8 +84,8 @@ export default function VassgoLogo({
       </div>
       {subtitle && (
         <span
-          className={`text-[9px] sm:text-[10px] font-bold tracking-[0.14em] uppercase mt-1 leading-tight ${
-            isOnDark ? "text-[#9CD4DA]" : "text-[#2B6E76]"
+          className={`type-caption mt-1.5 block ${
+            isOnDark ? "text-inverse-ink" : "text-ink"
           }`}
         >
           {subtitle}
