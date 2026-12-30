@@ -2,6 +2,7 @@ import "server-only";
 
 import { Video } from "lucide-react";
 import { getServerEnvironment } from "@/lib/env/server";
+import { fetchYouTubeData, isYouTubeVideoId } from "@/lib/youtube";
 
 type YouTubeSearchResult = {
   id?: { videoId?: string };
@@ -11,11 +12,7 @@ type YouTubeSearchResult = {
 type RelatedVideo = { title: string; channel?: string; id?: string };
 
 async function searchVideos(query: string, walkthroughId?: string) {
-  const apiKey = process.env.YOUTUBE_API_KEY?.trim();
-  if (!apiKey) return [];
-
-  const url = new URL("https://youtube.googleapis.com/youtube/v3/search");
-  url.search = new URLSearchParams({
+  const result = await fetchYouTubeData<{ items?: YouTubeSearchResult[] }>("search", {
     part: "snippet",
     type: "video",
     q: `${query} property tour`,
@@ -24,29 +21,18 @@ async function searchVideos(query: string, walkthroughId?: string) {
     safeSearch: "strict",
     maxResults: "4",
     fields: "items(id/videoId,snippet(title,channelTitle))",
-  }).toString();
+  });
+  if (!Array.isArray(result?.items)) return [];
 
-  try {
-    const response = await fetch(url, {
-      headers: { "X-Goog-Api-Key": apiKey },
-      next: { revalidate: 86_400 },
-      signal: AbortSignal.timeout(3_000),
-    });
-    if (!response.ok) return [];
-
-    const { items = [] } = (await response.json()) as { items?: YouTubeSearchResult[] };
-    const videos = new Map<string, RelatedVideo>();
-    for (const item of items) {
-      const id = item.id?.videoId;
-      const title = item.snippet?.title;
-      if (typeof id === "string" && /^[\w-]{11}$/.test(id) && id !== walkthroughId && typeof title === "string" && title.trim()) {
-        videos.set(id, { id, title, channel: item.snippet?.channelTitle });
-      }
+  const videos = new Map<string, RelatedVideo>();
+  for (const item of result.items) {
+    const id = item?.id?.videoId;
+    const title = item?.snippet?.title;
+    if (isYouTubeVideoId(id) && id !== walkthroughId && typeof title === "string" && title.trim()) {
+      videos.set(id, { id, title, channel: item.snippet?.channelTitle });
     }
-    return Array.from(videos.values()).slice(0, 3);
-  } catch {
-    return [];
   }
+  return Array.from(videos.values()).slice(0, 3);
 }
 
 export default async function RelatedPropertyVideos({

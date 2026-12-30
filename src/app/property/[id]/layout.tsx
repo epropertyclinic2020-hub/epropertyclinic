@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { absoluteUrl } from "@/lib/site";
-import { db } from "@/lib/server-db";
+import { readProperty } from "./readProperty";
 
 export async function generateMetadata({
   params,
@@ -8,7 +8,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const property = await db.getPropertyById(id);
+  const property = await readProperty(id).catch(() => null);
 
   if (!property || property.status !== "approved") {
     return {

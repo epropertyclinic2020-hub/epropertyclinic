@@ -187,8 +187,23 @@ export const DEFAULT_NAGPUR_SCHEMES: SaleSchemeRecord[] = [
   },
 ];
 
+const saleSchemeInitializations = new WeakMap<object, Promise<void>>();
+
 async function ensureSaleSchemesTable() {
   const db = await getDb();
+  let initialization = saleSchemeInitializations.get(db);
+  if (!initialization) {
+    initialization = initializeSaleSchemesTable(db).catch((error) => {
+      saleSchemeInitializations.delete(db);
+      throw error;
+    });
+    saleSchemeInitializations.set(db, initialization);
+  }
+  await initialization;
+  return db;
+}
+
+async function initializeSaleSchemesTable(db: Awaited<ReturnType<typeof getDb>>) {
   await db.execute(sql`CREATE SCHEMA IF NOT EXISTS app`);
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS app.sale_schemes (
@@ -279,7 +294,6 @@ async function ensureSaleSchemesTable() {
       `);
     }
   }
-  return db;
 }
 
 function safeJsonArray<T>(raw: unknown): T[] {
@@ -541,6 +555,9 @@ export async function updateSaleScheme(id: string, input: Record<string, unknown
       geo_highlights = ${geoHighlights}
     WHERE id = ${existing.id}
   `);
+  if (DEFAULT_NAGPUR_SCHEMES.some((scheme) => scheme.id === existing.id)) {
+    saleSchemeInitializations.delete(db);
+  }
 
   return {
     ...existing,
@@ -568,4 +585,5 @@ export async function updateSaleScheme(id: string, input: Record<string, unknown
 export async function deleteSaleScheme(id: string): Promise<void> {
   const db = await ensureSaleSchemesTable();
   await db.execute(sql`DELETE FROM app.sale_schemes WHERE id = ${id}`);
+  saleSchemeInitializations.delete(db);
 }

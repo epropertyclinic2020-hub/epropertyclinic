@@ -43,10 +43,12 @@ export const BUSINESS_PHONE_E164 = BUSINESS_PHONE_DISPLAY.replace(/\s/g, "");
 export const BUSINESS_WHATSAPP_NUMBER = BUSINESS_PHONE_E164.slice(1);
 export const BUSINESS_MAPS_URL = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(BUSINESS_ADDRESS)}`;
 
+export const INSTAGRAM_HANDLE = "eproperty_clinic";
+
 export const SOCIAL_LINKS = {
   facebook: "https://www.facebook.com/epropertyclinic/",
   youtube: "https://www.youtube.com/channel/UCsn7o0uL595gKQll9oN05Kw/about",
-  instagram: "https://www.instagram.com/lochan_meera/",
+  instagram: `https://www.instagram.com/${INSTAGRAM_HANDLE}/`,
 } as const;
 
 export function buildWhatsAppUrl(message: string): string {

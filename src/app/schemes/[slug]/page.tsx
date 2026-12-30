@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { cache, Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import RelatedPropertyVideos from "@/components/RelatedPropertyVideos";
@@ -30,6 +30,7 @@ import {
 } from "@/lib/site";
 
 export const dynamic = "force-dynamic";
+const readSaleScheme = cache(getSaleSchemeBySlugOrId);
 
 export async function generateMetadata({
   params,
@@ -37,7 +38,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const scheme = await getSaleSchemeBySlugOrId(slug);
+  const scheme = await readSaleScheme(slug);
 
   if (!scheme) {
     return {
@@ -112,7 +113,7 @@ export default async function SaleSchemeLandingPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const scheme = await getSaleSchemeBySlugOrId(slug);
+  const scheme = await readSaleScheme(slug);
   if (!scheme) {
     notFound();
   }
@@ -271,6 +272,7 @@ export default async function SaleSchemeLandingPage({
               <img
                 src={scheme.images[0] || scheme.image}
                 alt={`${scheme.title} in ${scheme.locality}`}
+                fetchPriority="high"
                 className="w-full h-72 sm:h-[420px] object-cover"
               />
             </div>
@@ -285,6 +287,7 @@ export default async function SaleSchemeLandingPage({
                     <img
                       src={imgUrl}
                       alt={`${scheme.title} view ${idx + 2}`}
+                      loading="lazy"
                       className="w-full h-full object-cover"
                     />
                   </div>
@@ -305,6 +308,7 @@ export default async function SaleSchemeLandingPage({
                   <iframe
                     src={ytEmbed}
                     title={`${scheme.title} Video`}
+                    loading="lazy"
                     className="w-full h-full"
                     allowFullScreen
                   />
@@ -313,7 +317,7 @@ export default async function SaleSchemeLandingPage({
                 <video
                   src={scheme.videoUrl}
                   controls
-                  preload="metadata"
+                  preload="none"
                   className="w-full rounded-2xl border border-[#CCE2E5] max-h-96 bg-black"
                 />
               )}

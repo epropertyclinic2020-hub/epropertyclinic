@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, use, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -72,19 +72,18 @@ const AMENITY_ICONS: Record<string, React.ComponentType<{ size?: number; classNa
 };
 
 export default function PropertyDetailPage({
-  params,
+  id,
+  property,
   relatedVideos,
 }: {
-  params: Promise<{ id: string }>;
+  id: string;
+  property: Property | null;
   relatedVideos: ReactNode;
 }) {
-  const { id } = use(params);
   const router = useRouter();
   const { user, isFavorite, toggleFavorite, showToast } = useAuth();
 
-  const [property, setProperty] = useState<Property | null>(null);
   const [similarProperties, setSimilarProperties] = useState<Property[]>([]);
-  const [loading, setLoading] = useState(true);
   const [imgIdx, setImgIdx] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -128,40 +127,34 @@ export default function PropertyDetailPage({
   const [reportPhone, setReportPhone] = useState(user?.phone || "");
   const [submittingReport, setSubmittingReport] = useState(false);
 
-  useEffect(() => {
-    async function loadProperty() {
-      try {
-        const res = await fetch(`/api/properties/${id}`);
-        const data = await res.json();
-        if (data.property) {
-          setProperty(data.property);
-          // Render the main property immediately without waiting for recommendations
-          setLoading(false);
+  const listingId = property?.id;
+  const city = property?.city;
+  const locality = property?.locality;
 
-          // Fetch similar properties independently in background
-          try {
-            const locality = data.property.locality ? `&locality=${encodeURIComponent(data.property.locality)}` : "";
-            const city = encodeURIComponent(data.property.city);
-            const simRes = await fetch(`/api/properties?city=${city}${locality}`);
-            const simData = await simRes.json();
-            if (simData.properties) {
-              setSimilarProperties(
-                simData.properties.filter((p: Property) => p.id !== id).slice(0, 3)
-              );
-            }
-          } catch (simErr) {
-            console.error("Failed to load similar properties:", simErr);
-          }
-        } else {
-          setLoading(false);
+  useEffect(() => {
+    if (!listingId) return;
+    const path = `/api/properties/${encodeURIComponent(listingId)}`;
+    void fetch(path, { method: "POST" }).catch(() => {});
+  }, [listingId]);
+
+  useEffect(() => {
+    if (!listingId || !city) return;
+    const controller = new AbortController();
+    const query = new URLSearchParams({ city, limit: "4" });
+    if (locality) query.set("locality", locality);
+
+    fetch(`/api/properties?${query}`, { signal: controller.signal })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (Array.isArray(data?.properties)) {
+          setSimilarProperties(data.properties.filter((item: Property) => item.id !== listingId).slice(0, 3));
         }
-      } catch (err) {
-        console.error("Failed to load property:", err);
-        setLoading(false);
-      }
-    }
-    loadProperty();
-  }, [id]);
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) console.error("Failed to load similar properties:", error);
+      });
+    return () => controller.abort();
+  }, [listingId, city, locality]);
 
   const isOwner = Boolean(
     user &&
@@ -222,15 +215,6 @@ export default function PropertyDetailPage({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [lightboxOpen, images.length]);
-
-  if (loading) {
-    return (
-      <div className="max-w-content mx-auto px-4 py-24 text-center">
-        <div className="w-12 h-12 rounded-full border-4 border-[#51A7B0] border-t-transparent animate-spin mx-auto mb-4" />
-        <p className="text-[#616D6E] font-bold text-sm">Loading verified Nagpur property...</p>
-      </div>
-    );
-  }
 
   if (!property) {
     return (
@@ -605,7 +589,7 @@ export default function PropertyDetailPage({
             alt={`${property.title} photo ${imgIdx + 1}`}
             fill
             className="object-cover"
-            priority
+            fetchPriority={imgIdx === 0 ? "high" : "auto"}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30 pointer-events-none" />
 
@@ -662,7 +646,7 @@ export default function PropertyDetailPage({
                 alt={property.title}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                priority
+                fetchPriority="high"
               />
               <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
               <div className="absolute top-4 left-4 flex flex-col gap-2 items-start z-10">
@@ -699,7 +683,7 @@ export default function PropertyDetailPage({
                     alt={`${property.title} photo ${i + 1}`}
                     fill
                     className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                    priority={i === 0}
+                    fetchPriority={i === 0 ? "high" : "auto"}
                   />
                   <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
                   {i === 0 && (
@@ -738,7 +722,7 @@ export default function PropertyDetailPage({
                   alt={property.title}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                  priority
+                  fetchPriority="high"
                 />
                 <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
                 <div className="absolute top-4 left-4 flex flex-col gap-2 items-start z-10">
@@ -794,7 +778,7 @@ export default function PropertyDetailPage({
                   alt={property.title}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                  priority
+                  fetchPriority="high"
                 />
                 <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
                 <div className="absolute top-4 left-4 flex flex-col gap-2 items-start z-10">
@@ -865,7 +849,7 @@ export default function PropertyDetailPage({
                   alt={property.title}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-                  priority
+                  fetchPriority="high"
                 />
                 <div className="absolute inset-0 bg-black/20 group-hover:bg-black/10 transition-colors" />
                 <div className="absolute top-4 left-4 flex flex-col gap-2 items-start z-10">
@@ -1516,7 +1500,7 @@ export default function PropertyDetailPage({
               fill
               className="object-contain"
               sizes="100vw"
-              priority
+              fetchPriority="high"
             />
 
             {images.length > 1 && (
